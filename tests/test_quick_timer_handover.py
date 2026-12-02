@@ -326,7 +326,18 @@ async def test_next_slot_after_an_at_end_timer_applies(hass, hass_ws_client, fre
     await home.move(2)
     await home.timer(2, 18, "apply_at_end")
     await home.move(4, seconds=5)
-    assert home.calls == [22, 18]
+    data = home.hass.config_entries.async_entries(DOMAIN)[0].runtime_data
+    data = data.storage.runtime.data
+    debug = (
+        [(t.state.value, t.expires_at.isoformat()) for t in data.quick_timers],
+        [
+            (o.occurrence_id, o.state.value, o.error_code, dict(o.payload).get("phase"))
+            for o in data.pending_operations
+        ],
+        [(o.state.value, o.start_utc.isoformat()) for o in data.occurrences],
+        [(x.controller_id, x.state.value) for x in data.leases],
+    )
+    assert home.calls == [22, 18], debug
     await home.move(5)
     assert home.calls == [22, 18, 20]
 
