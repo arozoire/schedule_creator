@@ -27,16 +27,19 @@ jobs:
         with:
           ref: ${{ env.TAG }}
 
+      # A release without the zip cannot be installed by HACS, so a mismatch
+      # does not stop the upload: it is reported and fails the job at the end.
       - name: Check the version
+        id: check
         run: |
           version=$(python -c "import json; print(json.load(open('custom_components/schedule_creator/manifest.json'))['version'])")
           if [ "$version" != "$TAG" ]; then
             echo "::error::manifest.json says $version, the release is $TAG"
-            exit 1
+            echo "problem=true" >> "$GITHUB_OUTPUT"
           fi
           grep -qx "## $TAG" CHANGELOG.md || {
-            echo "::error::CHANGELOG.md has no '## $TAG' section"
-            exit 1
+            echo "::warning::CHANGELOG.md has no '## $TAG' section: release notes not filled"
+            echo "notes=false" >> "$GITHUB_OUTPUT"
           }
 
       - name: Build schedule_creator.zip
@@ -47,11 +50,15 @@ jobs:
           unzip -l schedule_creator.zip | grep -q ' manifest.json$'
           unzip -l schedule_creator.zip | grep -q ' frontend/schedule-creator-card.js$'
           unzip -l schedule_creator.zip | tail -1
+          # What HACS will extract: the manifest must still read as JSON.
+          mkdir unpacked && unzip -q schedule_creator.zip -d unpacked
+          python3 -m json.tool unpacked/manifest.json >/dev/null
 
       - name: Attach the zip
         run: gh release upload "$TAG" schedule_creator.zip --clobber
 
       - name: Release notes from the CHANGELOG when empty
+        if: steps.check.outputs.notes != 'false'
         run: |
           body=$(gh release view "$TAG" --json body --jq .body)
           if [ -z "$body" ]; then
@@ -59,3 +66,7 @@ jobs:
             printf '\n**After the update restart Home Assistant and reload the dashboard.**\n' >> notes.md
             gh release edit "$TAG" --notes-file notes.md
           fi
+
+      - name: Fail on a version mismatch
+        if: steps.check.outputs.problem == 'true'
+        run: exit 1

@@ -24,6 +24,8 @@ from .models import (
     OperationKind,
     OperationState,
     PendingOperation,
+    QuickTimerMode,
+    QuickTimerState,
     TargetAction,
 )
 from .storage import RuntimeRepository, RuntimeStoreData
@@ -38,6 +40,11 @@ MAX_ACTION_ATTEMPTS = 3
 UNKNOWN_SENT_OUTCOME = "sent_outcome_unknown"
 # A Quick Timer handing its entity back (see timer_resume): owned by the timer.
 TIMER_END_PHASE = "timer_end"
+# The action of an apply-at-end Quick Timer, sent when it runs out.
+TIMER_ACTION_PHASE = "timer_action"
+# A slot running when an apply-at-end timer ended leaves the timer's state.
+LEFT_BY_TIMER = "left_by_timer"
+_ENDED_TIMER_STATES = {QuickTimerState.COMPLETED, QuickTimerState.CANCELLED}
 # A device that never answers must not hold the lifecycle lock forever: the
 # call is treated as failed and retried like any other service error.
 SERVICE_CALL_TIMEOUT = 20.0
@@ -87,6 +94,48 @@ def _payload(lease: EntityLease, action: TargetAction) -> dict[str, FrozenJsonVa
     }
 
 
+def _apply_at_end_controllers(runtime: RuntimeStoreData) -> set[str]:
+    return {
+        timer.controller_id
+        for timer in runtime.quick_timers
+        if timer.mode is QuickTimerMode.APPLY_AT_END
+    }
+
+
+def left_by_timer(runtime: RuntimeStoreData, lease: EntityLease) -> bool:
+    """Whether this slot must not send its start action again.
+
+    An apply-at-end timer ends like a manual change: a slot already running
+    then (it started before the timer ended) leaves the entity as the timer
+    set it, or as it was when the timer was cancelled. Only the first start
+    action after the timer is skipped; a resume or a condition turning true
+    again sends it as usual, and the next slot applies normally.
+    """
+
+    if lease.occurrence_id is None:
+        return False
+    occurrence = next(
+        (item for item in runtime.occurrences if item.id == lease.occurrence_id),
+        None,
+    )
+    if occurrence is None:
+        return False
+    return any(
+        timer.mode is QuickTimerMode.APPLY_AT_END
+        and timer.entity_id == lease.entity_id
+        and timer.state in _ENDED_TIMER_STATES
+        and occurrence.start_utc < timer.expires_at
+        and not any(
+            operation.occurrence_id == lease.controller_id
+            and operation.entity_id == lease.entity_id
+            and "lease_id" in operation.payload
+            and operation.created_at >= timer.expires_at
+            for operation in runtime.pending_operations
+        )
+        for timer in runtime.quick_timers
+    )
+
+
 async def async_prepare_target_actions(
     repository: RuntimeRepository, now: datetime
 ) -> RuntimeStoreData:
@@ -100,6 +149,8 @@ async def async_prepare_target_actions(
             for snapshot in runtime.snapshots
         }
         existing_ids = {item.id for item in runtime.pending_operations}
+        # An apply-at-end timer holds its entity without sending anything.
+        silent = _apply_at_end_controllers(runtime)
         desired_ids = {
             _operation_id(lease)
             for lease in runtime.leases
@@ -115,6 +166,7 @@ async def async_prepare_target_actions(
             if lease.state is LeaseState.ACTIVE
             and (lease.controller_id, lease.entity_id) in snapshot_owners
             and _operation_id(lease) not in existing_ids
+            and lease.controller_id not in silent
         )
         superseded_ids = {
             operation.id
@@ -144,6 +196,7 @@ async def async_prepare_target_actions(
         operations: list[PendingOperation] = []
         for offset, lease in enumerate(candidates, start=1):
             action = _target_action(runtime, lease)
+            skipped = left_by_timer(runtime, lease)
             operations.append(
                 PendingOperation(
                     id=_operation_id(lease),
@@ -151,13 +204,17 @@ async def async_prepare_target_actions(
                     occurrence_id=lease.controller_id,
                     entity_id=lease.entity_id,
                     kind=OperationKind.TARGET_ACTION,
-                    state=OperationState.PREPARED,
+                    state=(
+                        OperationState.SUPERSEDED
+                        if skipped
+                        else OperationState.PREPARED
+                    ),
                     payload=_payload(lease, action),
                     attempt_count=0,
                     created_at=persisted_at,
                     updated_at=persisted_at,
                     next_retry_at=None,
-                    error_code=None,
+                    error_code=LEFT_BY_TIMER if skipped else None,
                 )
             )
 
@@ -281,6 +338,9 @@ def _sendable_target_action(
     runtime: RuntimeStoreData, operation: PendingOperation
 ) -> bool:
     phase = operation.payload.get("phase")
+    if phase == TIMER_ACTION_PHASE:
+        # Like a manual change at the end of the timer: always sent.
+        return True
     if phase not in {"schedule_end", "condition_fallback", TIMER_END_PHASE}:
         return _current_lease(runtime, operation)
     if any(

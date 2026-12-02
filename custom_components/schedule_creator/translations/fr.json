@@ -41,7 +41,7 @@
     },
     "start_timer": {
       "name": "Démarrer un Quick Timer",
-      "description": "Commande un appareil pendant un temps donné ; les plannings ne l'interrompent pas. À la fin, l'appareil prend le planning en cours, sinon ce que les plannings ont laissé, sinon son état précédent. Un seul minuteur par appareil.",
+      "description": "Commande un appareil pendant un temps ; les plannings ne l’interrompent pas. À la fin l’appareil prend le planning en cours, sinon ce que les plannings ont laissé, sinon son état précédent. Avec le mode « À l’échéance » l’état actuel reste et l’action s’exécute à la fin du minuteur (ex. éteindre le chauffage dans 30 minutes). Un seul minuteur par appareil.",
       "fields": {
         "entity_id": {
           "name": "Entité",
@@ -58,6 +58,10 @@
         "data": {
           "name": "Données",
           "description": "Données du service, par ex. state: cool, temperature: 23 avec apply_state."
+        },
+        "mode": {
+          "name": "Quand",
+          "description": "Maintenant : l’action s’exécute tout de suite et les plannings reprennent à la fin. À l’échéance : l’état actuel reste et l’action s’exécute à la fin du minuteur."
         }
       }
     },
@@ -79,6 +83,14 @@
           "name": "Entités",
           "description": "Entités qui reçoivent de nouveau la plage en cours."
         }
+      }
+    }
+  },
+  "selector": {
+    "timer_mode": {
+      "options": {
+        "apply_now": "Maintenant, puis retour aux plannings",
+        "apply_at_end": "À l’échéance (l’état actuel reste jusque-là)"
       }
     }
   }

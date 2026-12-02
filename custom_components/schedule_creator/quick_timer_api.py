@@ -18,7 +18,13 @@ from homeassistant.components.websocket_api.decorators import (
 )
 from homeassistant.core import HomeAssistant
 
-from .models import ModelValidationError, QuickTimer, QuickTimerState, TargetAction
+from .models import (
+    ModelValidationError,
+    QuickTimer,
+    QuickTimerMode,
+    QuickTimerState,
+    TargetAction,
+)
 from .mutation_api import MutationClientError, _loaded_runtime
 from .storage import RevisionConflictError, RuntimeStoreData, StorageNotLoadedError
 
@@ -71,9 +77,17 @@ async def async_commit_runtime(
 
 
 def quick_timer_creation(
-    timer_id: str, entity_id: str, duration_seconds: float, action: object
+    timer_id: str,
+    entity_id: str,
+    duration_seconds: float,
+    action: object,
+    mode: str = QuickTimerMode.APPLY_NOW.value,
 ) -> RuntimeApiMutation:
-    """Start a Quick Timer that restores the previous state when it ends."""
+    """Start a Quick Timer.
+
+    ``apply_now``: the action now, the schedules again at the end.
+    ``apply_at_end``: the current state stays, the action at the end.
+    """
 
     def mutation(current: RuntimeStoreData, now: datetime) -> RuntimeStoreData:
         if isinstance(duration_seconds, bool) or not 1 <= duration_seconds <= 604800:
@@ -96,6 +110,7 @@ def quick_timer_creation(
             expires_at=now + timedelta(seconds=duration_seconds),
             state=QuickTimerState.ACTIVE,
             created_at=now,
+            mode=QuickTimerMode(mode),
         )
         return replace(
             current,
@@ -108,14 +123,20 @@ def quick_timer_creation(
 
 
 def end_timers(
-    current: RuntimeStoreData, timer_ids: set[str], now: datetime
+    current: RuntimeStoreData,
+    timer_ids: set[str],
+    now: datetime,
+    state: QuickTimerState = QuickTimerState.CANCELLED,
 ) -> tuple[QuickTimer, ...]:
-    """Timers with these ids end now, exactly as if their time had run out."""
+    """Timers with these ids end now, exactly as if their time had run out.
+
+    An apply-at-end timer cancelled sends nothing: the current state stays.
+    """
 
     return tuple(
         replace(
             item,
-            state=QuickTimerState.CANCELLED,
+            state=state,
             expires_at=max(now, item.starts_at + timedelta(milliseconds=1)),
         )
         if item.id in timer_ids
@@ -185,6 +206,9 @@ async def _mutate(
         vol.Required("entity_id"): _RECORD_ID,
         vol.Required("duration_seconds"): _DURATION,
         vol.Required("action"): dict,
+        vol.Optional("mode", default=QuickTimerMode.APPLY_NOW.value): vol.In(
+            [mode.value for mode in QuickTimerMode]
+        ),
     }
 )
 @async_response
@@ -196,7 +220,11 @@ async def websocket_create_quick_timer(
     timer_id = str(uuid4())
 
     mutation = quick_timer_creation(
-        timer_id, msg["entity_id"], msg["duration_seconds"], msg["action"]
+        timer_id,
+        msg["entity_id"],
+        msg["duration_seconds"],
+        msg["action"],
+        msg["mode"],
     )
 
     await _mutate(

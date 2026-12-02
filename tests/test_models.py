@@ -15,6 +15,7 @@ from custom_components.schedule_creator.models import (
     Occurrence,
     PendingOperation,
     QuickTimer,
+    QuickTimerMode,
     Snapshot,
     TargetAction,
 )
@@ -236,3 +237,19 @@ def test_condition_breadth_is_rejected_before_decoding_children(
 
     with pytest.raises(ModelValidationError, match="at most 16 nodes"):
         IntegrationConfig.from_dict(data)
+
+
+def test_quick_timer_mode_keeps_the_old_shape(model_data: dict) -> None:
+    """Apply-now timers keep the 0.6 record; apply-at-end ones add a mode."""
+
+    timer = QuickTimer.from_dict(model_data["quick_timer"])
+    assert timer.mode is QuickTimerMode.APPLY_NOW
+    assert "mode" not in timer.to_dict()
+
+    data = {**model_data["quick_timer"], "mode": "apply_at_end"}
+    at_end = QuickTimer.from_dict(data)
+    assert at_end.mode is QuickTimerMode.APPLY_AT_END
+    assert at_end.to_dict() == data
+
+    with pytest.raises(ModelValidationError, match="quick_timer.mode"):
+        QuickTimer.from_dict({**data, "mode": "later"})

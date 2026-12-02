@@ -84,7 +84,9 @@ schedules, sensors and services – see
   notification for the whole slot.
 - **Quick timers** – "cool to 23° for 30 minutes": schedules do not interrupt
   it; at the end the device takes the schedule running then (or what the
-  schedules left), otherwise its previous state.
+  schedules left), otherwise its previous state. Or the other way round:
+  "switch the heating off in 30 minutes" keeps the current state and sends the
+  action when the timer ends.
 - **Safe by design** – every command goes through a durable journal with
   retries and a timeout; nothing is replayed blindly after a restart, and
   failed commands are shown in the card.
@@ -204,13 +206,17 @@ view, or goes to `edit_path` and opens it there.
 type: custom:schedule-creator-quick-timer-card
 entity: climate.bedroom   # optional: without it the card offers a searchable list
 presets: [5, 15, 30, 60]  # optional, minutes
+mode: apply_at_end        # optional: preselect "At the end"
 ```
 
-Choose what the device should do during the timer and for how long (presets,
-slider or "until" a time). While a timer runs the card shows a countdown and a
+**When**: *Now* runs the action during the timer, then the device goes back to
+the schedules. *At the end* keeps the current state (for example heating you
+switched on by hand) and runs the action when the timer ends: "off in 30
+minutes". Choose the action and how long (presets, slider or "until" a time). While a timer runs the card shows a countdown and a
 cancel button, and what the device goes back to at the end (updated as
 schedules come and go). One timer per device; cancelling is the timer running
-out now.
+out now. Cancelling an *At the end* timer sends nothing: the device stays as it
+is.
 
 ## Automations, scripts and voice
 
@@ -246,6 +252,15 @@ data:
   duration: "00:30:00"
   action: apply_state
   data: {state: cool, temperature: 23}
+
+# Keep the heating as it is, switch it off in 30 minutes
+action: schedule_creator.start_timer
+data:
+  entity_id: climate.living_room
+  duration: "00:30:00"
+  mode: apply_at_end
+  action: apply_state
+  data: {state: "off"}
 
 action: schedule_creator.cancel_timer
 data:
@@ -318,7 +333,10 @@ Italian: [docs/display-esphome.md](docs/display-esphome.md).
   ended during the timer); otherwise the state from before the timer. Between
   slots of the same device the one that started last wins; on a tie a
   conditional schedule beats a plain one. A manual change stays until the next
-  command of a schedule, or until the end of a running timer. Only schedules of active profiles run.
+  command of a schedule, or until the end of a running timer. An *At the end*
+  timer holds the device the same way, then its action is like a manual
+  change: a slot running at that moment leaves it, the next slot applies.
+  Only schedules of active profiles run.
 - **Conditions** – while a condition is false the end action runs (if any);
   when it becomes true again the start action is applied. Example for sun
   blinds: lux > 500, hysteresis 100, become true after 10 min, become false after

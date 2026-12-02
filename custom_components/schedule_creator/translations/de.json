@@ -41,7 +41,7 @@
     },
     "start_timer": {
       "name": "Quick Timer starten",
-      "description": "Steuert ein Gerät für eine Weile; Zeitpläne unterbrechen ihn nicht. Am Ende übernimmt das Gerät den laufenden Zeitplan, sonst das, was die Zeitpläne hinterlassen haben, sonst seinen vorherigen Zustand. Ein Timer pro Gerät.",
+      "description": "Steuert ein Gerät für eine Weile; Zeitpläne unterbrechen es nicht. Am Ende übernimmt das Gerät den laufenden Zeitplan, sonst was die Zeitpläne hinterlassen haben, sonst seinen vorherigen Zustand. Im Modus „Am Ende“ bleibt der aktuelle Zustand und die Aktion folgt am Ende des Timers (z. B. Heizung in 30 Minuten ausschalten). Ein Timer pro Gerät.",
       "fields": {
         "entity_id": {
           "name": "Entität",
@@ -58,6 +58,10 @@
         "data": {
           "name": "Daten",
           "description": "Dienstdaten, z. B. state: cool, temperature: 23 mit apply_state."
+        },
+        "mode": {
+          "name": "Wann",
+          "description": "Sofort: die Aktion startet jetzt, am Ende übernehmen die Zeitpläne. Am Ende: der aktuelle Zustand bleibt, die Aktion folgt am Ende des Timers."
         }
       }
     },
@@ -79,6 +83,14 @@
           "name": "Entitäten",
           "description": "Entitäten, die das laufende Zeitfenster erneut erhalten."
         }
+      }
+    }
+  },
+  "selector": {
+    "timer_mode": {
+      "options": {
+        "apply_now": "Sofort, danach wieder die Zeitpläne",
+        "apply_at_end": "Am Ende (bis dahin bleibt der aktuelle Zustand)"
       }
     }
   }

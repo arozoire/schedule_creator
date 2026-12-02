@@ -27,6 +27,7 @@ from .models import (
     OccurrenceState,
     OperationState,
     QuickTimer,
+    QuickTimerMode,
     QuickTimerState,
 )
 from .profile_api import PROFILE_COMMANDS
@@ -116,6 +117,14 @@ _PREVIOUS_ATTRIBUTES = (
 def _resume(runtime: RuntimeStoreData, timer: QuickTimer) -> dict[str, Any]:
     """What the entity takes back when the timer runs out, as planned now."""
 
+    if timer.mode is QuickTimerMode.APPLY_AT_END:
+        return {
+            "kind": "timer_action",
+            "schedule_name": None,
+            "action": {
+                key: timer.action.to_dict()[key] for key in ("domain", "action", "data")
+            },
+        }
     plan = timer_resume(runtime, timer, timer.expires_at)
     return {
         "kind": plan.kind.value,

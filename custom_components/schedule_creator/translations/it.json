@@ -41,7 +41,7 @@
     },
     "start_timer": {
       "name": "Avvia Quick Timer",
-      "description": "Comanda un dispositivo per un certo tempo; gli schedule non lo interrompono. Alla fine il dispositivo prende lo schedule in corso, altrimenti quello che gli schedule hanno lasciato, altrimenti lo stato precedente. Un solo timer per dispositivo.",
+      "description": "Comanda un dispositivo per un certo tempo; gli schedule non lo interrompono. Alla fine il dispositivo prende lo schedule in corso, altrimenti quello che gli schedule hanno lasciato, altrimenti lo stato precedente. Con modalità “Alla scadenza” lo stato attuale resta e l’azione parte alla fine del timer (es. spegnere il riscaldamento tra 30 minuti). Un solo timer per dispositivo.",
       "fields": {
         "entity_id": {
           "name": "Entità",
@@ -58,6 +58,10 @@
         "data": {
           "name": "Dati",
           "description": "Dati del servizio, per esempio state: cool, temperature: 23 con apply_state."
+        },
+        "mode": {
+          "name": "Quando",
+          "description": "Subito: l’azione parte ora e alla fine tornano gli schedule. Alla scadenza: lo stato attuale resta e l’azione parte alla fine del timer."
         }
       }
     },
@@ -79,6 +83,14 @@
           "name": "Entità",
           "description": "Entità su cui riapplicare la fascia in corso."
         }
+      }
+    }
+  },
+  "selector": {
+    "timer_mode": {
+      "options": {
+        "apply_now": "Subito, poi tornano gli schedule",
+        "apply_at_end": "Alla scadenza (fino ad allora resta lo stato attuale)"
       }
     }
   }

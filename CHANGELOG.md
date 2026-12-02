@@ -2,8 +2,16 @@
 
 After each update restart Home Assistant and reload the dashboard.
 
-## Unreleased
+## 0.7.0
 
+- **Quick Timer "At the end"**: the same Quick Timer card has a new choice,
+  *Now* (as before) or *At the end*: the current state stays (for example
+  heating switched on by hand) and the action runs when the timer ends, e.g.
+  "off in 30 minutes". Schedules do not interrupt it; when it ends a slot
+  running then leaves the new state alone (like a manual change) and the next
+  slot applies as usual. Cancelling sends nothing; `resume` gives the device
+  back to the running slot. Also in `schedule_creator.start_timer` with
+  `mode: apply_at_end`, and as the card option `mode: apply_at_end`.
 - HACS installs Schedule Creator from `schedule_creator.zip`, attached to each
   release by a workflow (smaller download, release download counts). Only
   releases are offered in HACS, not the development branch.
