@@ -2,6 +2,10 @@
 
 <img src="custom_components/schedule_creator/brand/icon.png" alt="" width="96" align="right">
 
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=arozoire&repository=schedule_creator&category=integration)
+[![Release](https://img.shields.io/github/v/release/arozoire/schedule_creator)](https://github.com/arozoire/schedule_creator/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/arozoire/schedule_creator/total)](https://github.com/arozoire/schedule_creator/releases)
+
 <a href="https://www.buymeacoffee.com/arozoire" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="40"></a>
 
 Weekly schedules, conditions and quick timers for Home Assistant, run by a native

@@ -2,6 +2,12 @@
 
 After each update restart Home Assistant and reload the dashboard.
 
+## Unreleased
+
+- HACS installs Schedule Creator from `schedule_creator.zip`, attached to each
+  release by a workflow (smaller download, release download counts). Only
+  releases are offered in HACS, not the development branch.
+
 ## 0.6.2
 
 - **Profile switched back on during a slot** (#83, thanks @jophut): turning a
