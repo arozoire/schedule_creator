@@ -132,14 +132,19 @@ class _Home:
         )
         await self.hass.async_block_till_done()
 
-    async def timer(self, minutes, temperature):
+    async def timer(self, minutes, temperature, mode="apply_now"):
         action = _heat(temperature)
         await self.service(
             "start_timer",
             duration={"minutes": minutes},
             action=action["action"],
             data=action["data"],
+            mode=mode,
         )
+
+    def timers(self):
+        runtime = self.hass.config_entries.async_entries(DOMAIN)[0].runtime_data
+        return runtime.storage.runtime.data.quick_timers
 
 
 def _start():
@@ -262,3 +267,110 @@ async def test_card_preview_follows_the_schedules(hass, hass_ws_client, freezer)
     assert resume["kind"] == "schedule"
     assert resume["schedule_name"] == "32 °C"
     assert resume["action"]["data"]["temperature"] == 32
+
+
+# Apply-at-end timers: the current state stays, the action comes at the end.
+
+
+async def test_at_end_timer_without_schedules(hass, hass_ws_client, freezer):
+    """Heating switched on by hand, 18 °C in two minutes: nothing before."""
+    home = _Home(hass, freezer, _start())
+    await home.setup(hass_ws_client, [(10, 12, 22, None)])
+    await home.move(1)
+    await home.timer(2, 18, "apply_at_end")
+    assert home.calls == []
+    await home.move(2)
+    assert home.calls == []
+    await home.move(3, seconds=5)
+    assert home.calls == [18]
+    assert [timer.state.value for timer in home.timers()] == ["completed"]
+
+
+async def test_at_end_timer_inside_a_slot_is_not_undone(
+    hass, hass_ws_client, freezer
+):
+    """Slot at 22 running: 18 at the end of the timer, the slot leaves it."""
+    home = _Home(hass, freezer, _start())
+    await home.setup(hass_ws_client, [(1, 8, 22, None)])
+    await home.move(1)
+    await home.move(2)
+    await home.timer(2, 18, "apply_at_end")
+    assert home.calls == [22]
+    await home.move(4, seconds=5)
+    assert home.calls == [22, 18]
+    await home.move(6)
+    assert home.calls == [22, 18]
+
+
+async def test_at_end_timer_holds_against_a_starting_slot(
+    hass, hass_ws_client, freezer
+):
+    """A slot starting during the timer waits; at the end only the timer's 17."""
+    home = _Home(hass, freezer, _start())
+    await home.setup(hass_ws_client, [(3, 8, 20, None)])
+    await home.move(1)
+    await home.timer(3, 17, "apply_at_end")
+    await home.move(3)
+    assert home.calls == []
+    await home.move(4, seconds=5)
+    assert home.calls == [17]
+    await home.move(6)
+    assert home.calls == [17]
+
+
+async def test_next_slot_after_an_at_end_timer_applies(hass, hass_ws_client, freezer):
+    """Only the slots running at the end leave the timer's state."""
+    home = _Home(hass, freezer, _start())
+    await home.setup(hass_ws_client, [(1, 3, 22, None), (5, 7, 20, None)])
+    await home.move(1)
+    await home.move(2)
+    await home.timer(2, 18, "apply_at_end")
+    await home.move(4, seconds=5)
+    assert home.calls == [22, 18]
+    await home.move(5)
+    assert home.calls == [22, 18, 20]
+
+
+async def test_cancelling_an_at_end_timer_keeps_the_state(
+    hass, hass_ws_client, freezer
+):
+    """Cancel: no action, and the running slot does not come back either."""
+    home = _Home(hass, freezer, _start())
+    await home.setup(hass_ws_client, [(1, 8, 22, None)])
+    await home.move(1)
+    await home.move(2)
+    await home.timer(30, 18, "apply_at_end")
+    await home.service("cancel_timer")
+    assert home.calls == [22]
+    await home.move(4)
+    assert home.calls == [22]
+    assert [timer.state.value for timer in home.timers()] == ["cancelled"]
+
+
+async def test_resume_drops_an_at_end_timer(hass, hass_ws_client, freezer):
+    """Resume: no timer action, the running slot applies again."""
+    home = _Home(hass, freezer, _start())
+    await home.setup(hass_ws_client, [(1, 8, 22, None)])
+    await home.move(1)
+    await home.move(2)
+    await home.timer(30, 18, "apply_at_end")
+    await home.service("resume", entity_id=[ENTITY])
+    assert home.calls == [22, 22]
+    assert [timer.state.value for timer in home.timers()] == ["superseded"]
+    await home.move(4)
+    assert home.calls == [22, 22]
+
+
+async def test_card_preview_of_an_at_end_timer(hass, hass_ws_client, freezer):
+    """get_state says the timer's own action comes at its end."""
+    from custom_components.schedule_creator.websocket_api import _resume
+
+    home = _Home(hass, freezer, _start())
+    await home.setup(hass_ws_client, [(1, 8, 22, None)])
+    await home.move(1)
+    await home.timer(3, 18, "apply_at_end")
+    runtime = hass.config_entries.async_entries(DOMAIN)[0].runtime_data
+    data = runtime.storage.runtime.data
+    resume = _resume(data, data.quick_timers[0])
+    assert resume["kind"] == "timer_action"
+    assert resume["action"]["data"]["temperature"] == 18

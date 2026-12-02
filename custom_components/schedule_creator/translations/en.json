@@ -41,7 +41,7 @@
     },
     "start_timer": {
       "name": "Start Quick Timer",
-      "description": "Command a device for a while; schedules do not interrupt it. At the end the device takes the schedule running then, otherwise what the schedules left, otherwise its previous state. One timer per device.",
+      "description": "Command a device for a while; schedules do not interrupt it. At the end the device takes the schedule running then, otherwise what the schedules left, otherwise its previous state. With mode “At the end” the current state stays and the action runs when the timer ends (e.g. switch the heating off in 30 minutes). One timer per device.",
       "fields": {
         "entity_id": {
           "name": "Entity",
@@ -58,6 +58,10 @@
         "data": {
           "name": "Data",
           "description": "Service data, e.g. state: cool, temperature: 23 with apply_state."
+        },
+        "mode": {
+          "name": "When",
+          "description": "Now: the action runs now and the schedules take over at the end. At the end: the current state stays and the action runs when the timer ends."
         }
       }
     },
@@ -79,6 +83,14 @@
           "name": "Entities",
           "description": "Entities that get the running slot again."
         }
+      }
+    }
+  },
+  "selector": {
+    "timer_mode": {
+      "options": {
+        "apply_now": "Now, then back to the schedules",
+        "apply_at_end": "At the end (keep the current state until then)"
       }
     }
   }

@@ -20,7 +20,11 @@ _TERMINAL_STATES = {
     OccurrenceState.CANCELLED,
     OccurrenceState.FAILED,
 }
-_TERMINAL_TIMER_STATES = {QuickTimerState.COMPLETED, QuickTimerState.CANCELLED}
+_TERMINAL_TIMER_STATES = {
+    QuickTimerState.COMPLETED,
+    QuickTimerState.CANCELLED,
+    QuickTimerState.SUPERSEDED,
+}
 _OPEN_OPERATION_STATES = {
     OperationState.PREPARED,
     OperationState.SENT,

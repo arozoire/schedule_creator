@@ -142,6 +142,15 @@ class OperationState(StrEnum):
     SUPERSEDED = "superseded"
 
 
+class QuickTimerMode(StrEnum):
+    """When a Quick Timer sends its action."""
+
+    # Now, and the entity goes back to the schedules when the timer ends.
+    APPLY_NOW = "apply_now"
+    # Nothing now (the current state stays), the action when the timer ends.
+    APPLY_AT_END = "apply_at_end"
+
+
 class QuickTimerState(StrEnum):
     """Quick Timer lifecycle state."""
 
@@ -1557,6 +1566,7 @@ class QuickTimer(VersionedModel):
     expires_at: datetime
     state: QuickTimerState
     created_at: datetime
+    mode: QuickTimerMode = QuickTimerMode.APPLY_NOW
 
     def __post_init__(self) -> None:
         VersionedModel.__post_init__(self)
@@ -1587,12 +1597,23 @@ class QuickTimer(VersionedModel):
         object.__setattr__(self, "expires_at", expires_at)
         object.__setattr__(self, "state", state)
         object.__setattr__(self, "created_at", created_at)
+        object.__setattr__(
+            self, "mode", _enum(QuickTimerMode, self.mode, "quick_timer.mode")
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        """Encode the timer; an apply-now timer keeps the 0.6 shape."""
+
+        payload = VersionedModel.to_dict(self)
+        if self.mode is QuickTimerMode.APPLY_NOW:
+            payload.pop("mode")
+        return payload
 
     @classmethod
     def from_dict(cls, data: object) -> Self:
         """Decode and validate a Quick Timer."""
 
-        item = _strict_record(data, cls, "quick_timer")
+        item = _strict_record(data, cls, "quick_timer", optional=frozenset({"mode"}))
         return cls(
             schema_version=_integer(
                 item["schema_version"], "quick_timer.schema_version"
@@ -1610,6 +1631,11 @@ class QuickTimer(VersionedModel):
             expires_at=_utc_datetime(item["expires_at"], "quick_timer.expires_at"),
             state=_enum(QuickTimerState, item["state"], "quick_timer.state"),
             created_at=_utc_datetime(item["created_at"], "quick_timer.created_at"),
+            mode=_enum(
+                QuickTimerMode,
+                item.get("mode", QuickTimerMode.APPLY_NOW.value),
+                "quick_timer.mode",
+            ),
         )
 
 

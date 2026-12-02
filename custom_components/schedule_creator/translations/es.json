@@ -41,7 +41,7 @@
     },
     "start_timer": {
       "name": "Iniciar Quick Timer",
-      "description": "Controla un dispositivo durante un tiempo; los horarios no lo interrumpen. Al final el dispositivo toma el horario en curso, si no lo que dejaron los horarios, si no su estado anterior. Un solo temporizador por dispositivo.",
+      "description": "Controla un dispositivo durante un tiempo; las programaciones no lo interrumpen. Al final el dispositivo toma la programación en curso, si no lo que dejaron las programaciones, si no su estado anterior. Con el modo «Al terminar» el estado actual se mantiene y la acción se ejecuta al final del temporizador (p. ej. apagar la calefacción dentro de 30 minutos). Un temporizador por dispositivo.",
       "fields": {
         "entity_id": {
           "name": "Entidad",
@@ -58,6 +58,10 @@
         "data": {
           "name": "Datos",
           "description": "Datos del servicio, p. ej. state: cool, temperature: 23 con apply_state."
+        },
+        "mode": {
+          "name": "Cuándo",
+          "description": "Ahora: la acción se ejecuta ya y al final vuelven las programaciones. Al terminar: el estado actual se mantiene y la acción se ejecuta al final del temporizador."
         }
       }
     },
@@ -79,6 +83,14 @@
           "name": "Entidades",
           "description": "Entidades que reciben de nuevo la franja en curso."
         }
+      }
+    }
+  },
+  "selector": {
+    "timer_mode": {
+      "options": {
+        "apply_now": "Ahora, luego vuelven las programaciones",
+        "apply_at_end": "Al terminar (hasta entonces se mantiene el estado actual)"
       }
     }
   }

@@ -42,6 +42,14 @@ start_timer:
       example: '{"state": "cool", "temperature": 23}'
       selector:
         object:
+    mode:
+      default: "apply_now"
+      selector:
+        select:
+          translation_key: timer_mode
+          options:
+            - "apply_now"
+            - "apply_at_end"
 
 cancel_timer:
   fields:

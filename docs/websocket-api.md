@@ -290,7 +290,7 @@ runtime revision returned by `runtime_summary.revision` or a previous timer resu
 
 | Command | Required fields | Result |
 |---|---|---|
-| `schedule_creator/quick_timer/create` | `expected_revision`, `entity_id`, `duration_seconds` (1–604800), `action` | Current runtime `revision` and server-created `quick_timer` |
+| `schedule_creator/quick_timer/create` | `expected_revision`, `entity_id`, `duration_seconds` (1–604800), `action`; optional `mode` (`apply_now` default, `apply_at_end`) | Current runtime `revision` and server-created `quick_timer` |
 | `schedule_creator/quick_timer/cancel` | `expected_revision`, active `quick_timer_id` | Current runtime `revision` and cancelled `quick_timer` |
 
 The server owns timer, controller and nested action IDs plus all timestamps. Create
@@ -299,6 +299,15 @@ chain. Cancel commits `cancelled` before that chain releases ownership and prepa
 a restore only when the timer action succeeded. A newer controller still supersedes
 the restore. Stale runtime revisions return `revision_conflict`; cancelling a
 non-active timer returns `invalid_state`.
+
+`mode: apply_at_end` (0.7.0) holds the entity without sending anything and sends
+`action` when the timer runs out (operation phase `timer_action`). Slots running
+at that moment do not send their start action again (journal entry superseded
+with `left_by_timer`); the next slot, a `resume` or a condition turning true
+again apply as usual. Cancel sends nothing and the state stays; `resume` ends
+the timer as `superseded` and the running slot applies. The record carries
+`mode` only for `apply_at_end`; `quick_timers[].resume` is then
+`{"kind": "timer_action", "action": …}`.
 
 ## Proiezioni UI e invalidazione config
 

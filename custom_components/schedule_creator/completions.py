@@ -12,6 +12,7 @@ from homeassistant.exceptions import HomeAssistantError
 from .actions import (
     ACTION_RETRY_INTERVAL,
     MAX_ACTION_ATTEMPTS,
+    TIMER_ACTION_PHASE,
     TIMER_END_PHASE,
     async_call_service,
     async_execute_target_actions,
@@ -28,6 +29,7 @@ from .models import (
     OperationState,
     PendingOperation,
     QuickTimer,
+    QuickTimerMode,
     QuickTimerState,
     Snapshot,
     TargetAction,
@@ -95,25 +97,45 @@ async def async_prepare_quick_timer_restores(
         candidates = tuple(
             (timer, snapshots[timer.snapshot_id])
             for timer in runtime.quick_timers
-            if timer.state in {QuickTimerState.COMPLETED, QuickTimerState.CANCELLED}
+            if timer.mode is QuickTimerMode.APPLY_NOW
+            and timer.state in {QuickTimerState.COMPLETED, QuickTimerState.CANCELLED}
             and timer.controller_id in successful_controllers
             and timer.snapshot_id is not None
             and timer.snapshot_id in snapshots
             and _restore_id(timer.controller_id) not in existing_ids
         )
-        if not candidates:
+        # An apply-at-end timer that ran out sends its action; a cancelled
+        # one sends nothing (the current state stays).
+        due = tuple(
+            timer
+            for timer in runtime.quick_timers
+            if timer.mode is QuickTimerMode.APPLY_AT_END
+            and timer.state is QuickTimerState.COMPLETED
+            and _restore_id(timer.controller_id) not in existing_ids
+        )
+        if not candidates and not due:
             return None
         persisted_at = max(runtime.updated_at, prepared_at)
-        operations = tuple(
-            _timer_end_operation(
-                runtime,
-                timer,
-                snapshot,
-                runtime.operation_counter + offset,
-                persisted_at,
-                timer.entity_id in active_entities,
-            )
-            for offset, (timer, snapshot) in enumerate(candidates, start=1)
+        operations = (
+            *(
+                _timer_end_operation(
+                    runtime,
+                    timer,
+                    snapshot,
+                    runtime.operation_counter + offset,
+                    persisted_at,
+                    timer.entity_id in active_entities,
+                )
+                for offset, (timer, snapshot) in enumerate(candidates, start=1)
+            ),
+            *(
+                _timer_action_operation(
+                    timer,
+                    runtime.operation_counter + len(candidates) + offset,
+                    persisted_at,
+                )
+                for offset, timer in enumerate(due, start=1)
+            ),
         )
         return replace(
             runtime,
@@ -124,6 +146,33 @@ async def async_prepare_quick_timer_restores(
         )
 
     return await repository.async_update_if_changed(mutation)
+
+
+def _timer_action_operation(
+    timer: QuickTimer, sequence: int, persisted_at: datetime
+) -> PendingOperation:
+    """The action of an apply-at-end timer, sent when it runs out."""
+
+    return PendingOperation(
+        id=_restore_id(timer.controller_id),
+        sequence=sequence,
+        occurrence_id=timer.controller_id,
+        entity_id=timer.entity_id,
+        kind=OperationKind.TARGET_ACTION,
+        state=OperationState.PREPARED,
+        payload={
+            "phase": TIMER_ACTION_PHASE,
+            "action_id": timer.action.id,
+            "domain": timer.action.domain,
+            "action": timer.action.action,
+            "data": timer.action.data,
+        },
+        attempt_count=0,
+        created_at=persisted_at,
+        updated_at=persisted_at,
+        next_retry_at=None,
+        error_code=None,
+    )
 
 
 def _timer_end_operation(
@@ -213,7 +262,8 @@ async def async_prepare_schedule_end_actions(
             for operation in runtime.pending_operations
             if operation.kind is OperationKind.TARGET_ACTION
             and operation.state is OperationState.SUCCEEDED
-            and operation.payload.get("phase") not in {"completion", TIMER_END_PHASE}
+            and operation.payload.get("phase")
+            not in {"completion", TIMER_END_PHASE, TIMER_ACTION_PHASE}
         }
         active_entities = {
             lease.entity_id

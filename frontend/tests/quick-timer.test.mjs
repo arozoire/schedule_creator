@@ -100,3 +100,40 @@ test('an active timer shows what the schedules will give back at its end', async
     assert.doesNotMatch(text, /29/);
   } finally { t.close(); }
 });
+
+test('"Alla scadenza" keeps the state now and sends the action at the end', async () => {
+  const t = setup({entity: 'climate.room', presets: [15, 30, 60]});
+  try {
+    await tick();
+    t.root.querySelector('[data-when="end"]').click();
+    assert.match(t.root.querySelector('.qt-hint').textContent, /Lo stato attuale resta/);
+    t.pick('timer_mode', 'off');
+    t.root.querySelector('[data-min="30"]').click();
+    assert.equal(t.root.querySelector('.qt-start').textContent, 'Spento tra 30 minuti');
+    t.submit(); await tick();
+    assert.equal(t.writes[0].mode, 'apply_at_end');
+    assert.equal(t.writes[0].duration_seconds, 1800);
+    assert.deepEqual(t.writes[0].action, {domain: 'climate', action: 'apply_state', data: {state: 'off'}});
+  } finally { t.close(); }
+});
+
+test('the card option mode: apply_at_end preselects "Alla scadenza"', async () => {
+  const t = setup({entity: 'switch.plug', mode: 'apply_at_end'});
+  try {
+    await tick();
+    assert.ok(t.root.querySelector('[data-when="end"]').classList.contains('is-selected'));
+    t.pick('timer_mode', 'off');
+    assert.match(t.root.querySelector('.qt-start').textContent, /^Spegni tra 30 minuti$/);
+  } finally { t.close(); }
+});
+
+test('an apply-at-end timer says what comes at its end', async () => {
+  const timer = {id: 'tm', entity_id: 'switch.plug', state: 'active', mode: 'apply_at_end', expires_at: new Date(Date.now() + 600000).toISOString(), action: {domain: 'switch', action: 'turn_off', data: {}}, resume: {kind: 'timer_action', schedule_name: null, action: {domain: 'switch', action: 'turn_off', data: {}}}};
+  const t = setup({entity: 'switch.plug'}, {timers: [timer]});
+  try {
+    await tick();
+    const text = t.root.querySelector('.qt-active').textContent;
+    assert.match(text, /Stato invariato/);
+    assert.match(text, /Alla scadenza\s*Spegni/);
+  } finally { t.close(); }
+});

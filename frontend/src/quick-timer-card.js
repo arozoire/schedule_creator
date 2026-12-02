@@ -19,7 +19,7 @@ export class ScheduleCreatorQuickTimerCard extends HTMLElement {
   constructor() {
     super(); this.attachShadow({mode: 'open'});
     this.adapter = new ScheduleCreatorStateAdapter(() => this.render());
-    this.draft = {}; this.minutes = null; this.mode = 'duration'; this.error = null;
+    this.draft = {}; this.minutes = null; this.mode = 'duration'; this.when = 'now'; this.error = null;
     this.shadowRoot.innerHTML = `<style>${QT_STYLE}</style><ha-card><div class="sc-root"></div></ha-card>`;
     this.shadowRoot.addEventListener('click', (e) => this.click(e));
     this.shadowRoot.addEventListener('input', (e) => this.input(e));
@@ -36,6 +36,8 @@ export class ScheduleCreatorQuickTimerCard extends HTMLElement {
     this.config = config || {};
     const presets = (Array.isArray(this.config.presets) ? this.config.presets : []).map(Number).filter((m) => Number.isFinite(m) && m >= 1);
     this.presets = presets.length ? [...new Set(presets)] : QT_PRESETS;
+    if (this.config.mode === 'apply_at_end' && !this.configured) this.when = 'end';
+    this.configured = true;
     this.minutes ??= Number(this.config.default_minutes) >= 1 ? Number(this.config.default_minutes) : this.presets.includes(30) ? 30 : this.presets[0];
     this.render();
   }
@@ -98,7 +100,10 @@ export class ScheduleCreatorQuickTimerCard extends HTMLElement {
     const node = this.shadowRoot.querySelector('.qt-start');
     if (!node) return;
     const action = describeAction(this.pendingAction()) || t('Avvia');
-    node.textContent = this.mode === 'until' ? t('{action} fino alle {time}', {action, time: this.draft.qt_until || '--:--'}) : t('{action} per {duration}', {action, duration: minutesLabel(this.minutes)});
+    const time = this.draft.qt_until || '--:--', duration = minutesLabel(this.minutes);
+    node.textContent = this.when === 'end'
+      ? (this.mode === 'until' ? t('{action} alle {time}', {action, time}) : t('{action} tra {duration}', {action, duration}))
+      : (this.mode === 'until' ? t('{action} fino alle {time}', {action, time}) : t('{action} per {duration}', {action, duration}));
   }
   tick() {
     this.shadowRoot.querySelectorAll('[data-expiry]').forEach((n) => { n.textContent = qtDuration((new Date(n.dataset.expiry) - Date.now()) / 1000); });
@@ -121,14 +126,17 @@ export class ScheduleCreatorQuickTimerCard extends HTMLElement {
       const ids = targetEntities(hass).sort();
       body = `<label class="qt-label">${t('Scegli l’entità')}<input type="search" name="qt_search" placeholder="${t('Cerca per nome o ID')}" autocomplete="off"></label><div class="qt-entities" role="radiogroup">${ids.map((id) => `<label data-entity-label="${qtEsc(`${id} ${hass.states[id]?.attributes?.friendly_name || ''}`.toLowerCase())}"><input type="radio" name="qt_entity" value="${qtEsc(id)}"><span><strong>${qtEsc(hass.states[id]?.attributes?.friendly_name || id)}</strong><small>${qtEsc(id)}</small></span></label>`).join('')}</div>`;
     } else if (active.length) {
-      body = active.map((timer) => `<div class="qt-active"><div class="qt-active-copy"><span class="qt-countdown" data-expiry="${qtEsc(timer.expires_at)}">${qtDuration((new Date(timer.expires_at) - Date.now()) / 1000)}</span><span class="qt-muted">${qtEsc(describeAction(timer.action))}</span><span class="qt-previous">${t('Alla scadenza torna a')} <strong>${qtEsc(describeResume(timer))}</strong></span></div>${admin ? `<button type="button" class="qt-cancel" data-cancel="${qtEsc(timer.id)}">${t('Annulla')}</button>` : ''}</div>`).join('');
+      body = active.map((timer) => { const atEnd = timer.mode === 'apply_at_end'; return `<div class="qt-active"><div class="qt-active-copy"><span class="qt-countdown" data-expiry="${qtEsc(timer.expires_at)}">${qtDuration((new Date(timer.expires_at) - Date.now()) / 1000)}</span><span class="qt-muted">${qtEsc(atEnd ? t('Stato invariato') : describeAction(timer.action))}</span><span class="qt-previous">${atEnd ? t('Alla scadenza') : t('Alla scadenza torna a')} <strong>${qtEsc(atEnd ? describeAction(timer.action) : describeResume(timer))}</strong></span></div>${admin ? `<button type="button" class="qt-cancel" data-cancel="${qtEsc(timer.id)}">${t('Annulla')}</button>` : ''}</div>`; }).join('');
     } else if (!admin) {
       body = `<p class="qt-muted">${t('Nessun timer attivo. Serve un amministratore per avviarne uno.')}</p>`;
     } else {
       const chips = this.presets.map((m) => `<button type="button" class="qt-chip${m === this.minutes ? ' is-selected' : ''}" data-min="${m}">${m >= 60 && m % 60 === 0 ? `${m / 60}h` : `${m}′`}</button>`).join('');
       const max = Math.max(120, ...this.presets, this.minutes);
-      body = `<div class="qt-section">${t('Durante il timer')}</div>${actionForm('timer', t('Azione'), hass, [entity], null, false, this.draft)}
-        <div class="qt-section">${t('Per quanto')}</div><div class="qt-tabs" role="group"><button type="button" class="qt-tab${this.mode === 'duration' ? ' is-selected' : ''}" data-mode="duration">${t('Durata')}</button><button type="button" class="qt-tab${this.mode === 'until' ? ' is-selected' : ''}" data-mode="until">${t('Fino alle')}</button></div>
+      const end = this.when === 'end';
+      body = `<div class="qt-section">${t('Quando')}</div><div class="qt-tabs" role="group"><button type="button" class="qt-tab${end ? '' : ' is-selected'}" data-when="now">${t('Subito')}</button><button type="button" class="qt-tab${end ? ' is-selected' : ''}" data-when="end">${t('Alla scadenza')}</button></div>
+        <p class="qt-muted qt-hint">${end ? t('Lo stato attuale resta; alla scadenza parte l’azione.') : t('L’azione parte subito; alla scadenza tornano le programmazioni.')}</p>
+        <div class="qt-section">${end ? t('Alla scadenza') : t('Durante il timer')}</div>${actionForm('timer', t('Azione'), hass, [entity], null, false, this.draft)}
+        <div class="qt-section">${end ? t('Tra quanto') : t('Per quanto')}</div><div class="qt-tabs" role="group"><button type="button" class="qt-tab${this.mode === 'duration' ? ' is-selected' : ''}" data-mode="duration">${end ? t('Tra') : t('Durata')}</button><button type="button" class="qt-tab${this.mode === 'until' ? ' is-selected' : ''}" data-mode="until">${end ? t('Alle') : t('Fino alle')}</button></div>
         ${this.mode === 'duration' ? `<div class="qt-chips">${chips}</div><div class="qt-duration"><input type="range" class="qt-range" min="1" max="${max}" step="1" value="${this.minutes}" aria-label="${t('Durata in minuti')}" style="--sc-fill:${(Math.min(this.minutes, max) - 1) / (max - 1) * 100}%"><label class="qt-minutes-box"><input type="number" class="qt-minutes" min="1" max="10080" value="${this.minutes}" aria-label="${t('Minuti')}">min</label></div>` : `<label class="qt-label">${t('Fino alle')}<input type="time" name="qt_until" value="${qtEsc(this.draft.qt_until || '')}"></label>`}
         <button type="submit" class="qt-start">${t('Avvia')}</button>`;
     }
@@ -155,6 +163,7 @@ export class ScheduleCreatorQuickTimerCard extends HTMLElement {
     this.error = null;
     if (b.dataset.min) { this.minutes = Number(b.dataset.min); this.capture(); this.render(); }
     else if (b.dataset.mode) { this.capture(); this.mode = b.dataset.mode; this.render(); }
+    else if (b.dataset.when) { this.capture(); this.when = b.dataset.when; this.render(); }
     else if (b.dataset.change) { this.draft = {}; this.render(); }
     else if (b.dataset.cancel) await this.adapter.mutate('quick_timer/cancel', {quick_timer_id: b.dataset.cancel}, {runtime: true});
     else if (b.dataset.command === 'stepValue') {
@@ -172,7 +181,7 @@ export class ScheduleCreatorQuickTimerCard extends HTMLElement {
       const action = readAction(this.shadowRoot.querySelector('form'), 'timer', entity.split('.')[0]);
       const duration = this.seconds();
       if (!duration || duration < 1 || duration > 604800) throw new Error(t('Scegli una durata tra 1 minuto e 7 giorni.'));
-      await this.adapter.mutate('quick_timer/create', {entity_id: entity, duration_seconds: duration, action}, {runtime: true});
+      await this.adapter.mutate('quick_timer/create', {entity_id: entity, duration_seconds: duration, action, ...(this.when === 'end' ? {mode: 'apply_at_end'} : {})}, {runtime: true});
     } catch (error) {
       this.error = error.message; this.render();
     }

@@ -24,6 +24,7 @@ from .models import (
     LeaseState,
     ModelValidationError,
     OccurrenceState,
+    QuickTimerMode,
     QuickTimerState,
 )
 from .mutation_api import MutationClientError, _loaded_runtime, async_commit_config
@@ -70,6 +71,9 @@ _START_TIMER_SCHEMA = vol.Schema(
         vol.Required("duration"): cv.positive_time_period,
         vol.Optional("action", default="turn_on"): cv.string,
         vol.Optional("data", default=dict): dict,
+        vol.Optional("mode", default=QuickTimerMode.APPLY_NOW.value): vol.In(
+            [mode.value for mode in QuickTimerMode]
+        ),
     }
 )
 _CANCEL_TIMER_SCHEMA = vol.Schema({vol.Required("entity_id"): cv.entity_id})
@@ -154,7 +158,9 @@ async def _handle_start_timer(call: ServiceCall) -> None:
     try:
         await async_commit_runtime(
             call.hass,
-            quick_timer_creation(str(uuid4()), entity_id, seconds, payload),
+            quick_timer_creation(
+                str(uuid4()), entity_id, seconds, payload, call.data["mode"]
+            ),
         )
     except MutationClientError as err:
         raise HomeAssistantError(err.client_message) from err
@@ -211,8 +217,9 @@ def lease_renewal(entity_ids: set[str]) -> RuntimeApiMutation:
     """Give these entities back to their schedules now.
 
     Running Quick Timers on them end (as if their time had run out, so the
-    schedule of the moment takes over); a slot that already owns an entity
-    sends its start action again. A new lease generation is a new target
+    schedule of the moment takes over; an apply-at-end timer is dropped without
+    its action and the slot of the moment applies); a slot that already owns an
+    entity sends its start action again. A new lease generation is a new target
     action for the same slot, so the command goes through the usual journal,
     retries and failure reporting.
     """
@@ -226,10 +233,22 @@ def lease_renewal(entity_ids: set[str]) -> RuntimeApiMutation:
         wanted = resumable_lease_ids(current, entity_ids, now)
         if not wanted and not timers:
             raise ValueError("nothing to resume")
+        at_end = {
+            timer.id
+            for timer in current.quick_timers
+            if timer.id in timers and timer.mode is QuickTimerMode.APPLY_AT_END
+        }
+        ended = end_timers(current, timers - at_end, now)
+        ended = end_timers(
+            replace(current, quick_timers=ended),
+            at_end,
+            now,
+            QuickTimerState.SUPERSEDED,
+        )
         return replace(
             current,
             revision=current.revision + 1,
-            quick_timers=end_timers(current, timers, now),
+            quick_timers=ended,
             leases=tuple(
                 replace(lease, generation=lease.generation + 1)
                 if lease.id in wanted

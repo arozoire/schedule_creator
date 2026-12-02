@@ -21,6 +21,20 @@ jobs:
       - name: Check shipped bundle
         run: git diff --exit-code -- custom_components/schedule_creator/frontend/
 
+  # The release workflow needs a "## <version>" CHANGELOG section for the
+  # manifest version: catch it in the pull request, not after the release.
+  changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: CHANGELOG has the manifest version
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('custom_components/schedule_creator/manifest.json'))['version'])")
+          grep -qx "## $version" CHANGELOG.md || {
+            echo "::error::CHANGELOG.md has no '## $version' section (manifest.json version)"
+            exit 1
+          }
+
   hacs:
     runs-on: ubuntu-latest
     steps:
