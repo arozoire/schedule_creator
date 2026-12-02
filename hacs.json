@@ -1,5 +1,8 @@
 {
   "homeassistant": "2026.9.2",
   "name": "Schedule Creator",
-  "render_readme": true
+  "render_readme": true,
+  "zip_release": true,
+  "filename": "schedule_creator.zip",
+  "hide_default_branch": true
 }
