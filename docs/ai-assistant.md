@@ -116,9 +116,65 @@ name that already exists gets a number, e.g. "Home (2)".
 `available`, and `and` / `or` (with `children`). While a condition is false the
 slot does not run (for example on public holidays with a workday sensor).
 
+## Days that are different: profiles that switch themselves
+
+Holidays, vacations, school terms, Shabbat and Yom Tov, shift weeks: when some
+days need a different plan, do **not** repeat a condition on every schedule.
+Use one exclusive profile per kind of day, with its own schedules **without**
+that condition, and let the special profile switch itself:
+
+- `activation`: the condition that marks the day, on any Home Assistant entity
+  (for example `binary_sensor.workday_sensor` is `off`, an `input_boolean`, a
+  calendar, or `binary_sensor.jewish_calendar_issur_melacha_in_effect` is `on`
+  from the Jewish Calendar integration);
+- `release_to`: the profile that comes on when the condition turns false
+  (usually the everyday profile; `"none"` for none).
+
+The week view then shows only the plan of the profile in use, and a slot that
+should be running starts at once when its profile switches on. If another
+automatic profile still has its condition true, it comes back first (Shabbat
+during the holidays goes back to the holidays).
+
+```json
+{
+  "format": "schedule_creator.import",
+  "format_version": 1,
+  "profiles": [
+    {"name": "Everyday", "groups": [ … ]},
+    {
+      "name": "Shabbat",
+      "activation": {"operator": "state_equals", "entity_id": "binary_sensor.jewish_calendar_issur_melacha_in_effect", "value": "on"},
+      "release_to": "Everyday",
+      "groups": [ … ]
+    }
+  ]
+}
+```
+
+**Turning existing schedules into such profiles.** In the card, **Maintenance →
+Save backup**, then give the backup file and this prompt to the assistant:
+
+```text
+This is a Schedule Creator backup. Write a Schedule Creator import file (JSON,
+format in https://github.com/arozoire/schedule_creator/blob/main/docs/ai-assistant.md)
+that splits these schedules into exclusive profiles, one per kind of day:
+- "<everyday profile>": the schedules whose condition says it is NOT
+  <the special day>, without that condition;
+- "<special profile>": the schedules whose condition says it IS
+  <the special day>, without that condition, with "activation" = that condition
+  and "release_to" = "<everyday profile>".
+Keep every other condition, the groups, devices, times and actions as they are.
+Schedules without that condition go in both profiles. Answer with the JSON only.
+```
+
+Import the file (the new profiles arrive switched off), check them in the card,
+switch the everyday profile on, then switch off or delete the old profile. The
+special profile switches itself from then on.
+
 ## Examples of requests
 
 - *"Office 22 °C on workdays 8:30–18:00, 17 °C otherwise; use
   `binary_sensor.workday_sensor`."* → the [example file](examples/heating-workdays.import.json).
 - *"Bedroom blinds open at sunrise + 30 min on weekdays, 9:00 at the weekend, close at sunset."*
+- *"My heating has a different plan on public holidays: an Everyday profile and a Holiday profile that switches itself on while `binary_sensor.workday_sensor` is off."*
 - *"Here are my 12 heating automations and 6 schedule helpers: turn them into Schedule Creator schedules."*
