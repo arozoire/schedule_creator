@@ -30,7 +30,12 @@ from .mutation_api import MutationClientError, async_commit_config
 from .profile_api import profile_auto_activation
 
 if TYPE_CHECKING:
-    from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
+    from homeassistant.core import (
+        CALLBACK_TYPE,
+        Event,
+        EventStateChangedData,
+        HomeAssistant,
+    )
 
     from .storage import ConfigRepository
 
@@ -117,7 +122,7 @@ class ProfileActivationCoordinator:
     def _config_changed(self, _event: Event) -> None:
         self._hass.async_create_task(self.async_refresh(datetime.now(UTC)))
 
-    async def _state_changed(self, event: Event) -> None:
+    async def _state_changed(self, event: Event[EventStateChangedData]) -> None:
         await self.async_refresh(event.time_fired.astimezone(UTC))
 
     async def _deadline(self, now: datetime) -> None:

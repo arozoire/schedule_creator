@@ -34,7 +34,7 @@ test('group lists controllable entities and search really hides nonmatches',asyn
  assert.equal(t.root.querySelector('[name="entities"][value="sensor.temperature"]'),null);
  assert.equal(t.root.querySelector('[name="entities"][value="automation.test"]'),null);
  assert.equal(t.root.querySelector('[name="entities"][value="update.test"]'),null);
- assert.equal(t.root.querySelector('.sc-version').textContent,'v0.7.0');
+ assert.equal(t.root.querySelector('.sc-version').textContent,'v0.8.0');
  t.set('entity_search','lampada','input');
  const hidden=t.root.querySelector('[value="switch.outside"]').parentElement;
  assert.equal(hidden.hidden,true);
@@ -103,7 +103,7 @@ test('local action failure exposes phase and stack, keeps draft and permits retr
  const details=t.root.querySelector('.sc-error-details textarea').value;
  assert.match(details,/Fase: lettura azione iniziale/);
  assert.match(details,/Traccia:\nError: Method not implemented/);
- assert.match(details,/Schedule Creator: 0.7.0/);
+ assert.match(details,/Schedule Creator: 0.8.0/);
  assert.match(t.root.querySelector('.sc-error').textContent,/La bozza è conservata/);
  t.root.querySelector('form').dispatchEvent(new t.dom.window.Event('submit',{bubbles:true,cancelable:true}));await tick();
  assert.equal(t.writes.length,1);
@@ -267,7 +267,7 @@ test('name and notification texts are suggested until the user edits them',async
 test('version mismatch explains reload or restart',async()=>{
  const t=setup();try {await tick();
  assert.match(t.root.querySelector('.sc-warning').textContent,/Riavvia Home Assistant/);
- t.card.adapter.state={...structuredClone(t.snapshot),integration_version:'0.7.0'};t.card.render();
+ t.card.adapter.state={...structuredClone(t.snapshot),integration_version:'0.8.0'};t.card.render();
  assert.equal(t.root.querySelector('.sc-warning'),null);
  t.card.adapter.state.integration_version='9.9.0';t.card.render();
  assert.match(t.root.querySelector('.sc-warning').textContent,/Ricarica la pagina/);
@@ -452,5 +452,21 @@ test('clicking free calendar space or the empty state starts a new schedule',asy
  assert.equal(t.card.edit[0],'schedule');
  assert.deepEqual(JSON.parse(JSON.stringify(t.card.slotDraft)),[{weekdays:[2],start:'14:30',end:'15:30'}]);
  assert.equal(t.root.querySelector('[name="slot_0_start"]').value,'14:30');
+ }finally{t.close();}
+});
+test('duplicate profile names the copy and asks the server to copy it',async()=>{
+ const t=setup();try {await tick();
+ t.card.adapter.state={...structuredClone(t.snapshot),config:{...structuredClone(t.snapshot.config),profiles:[{id:'p',name:'Home',active:true},{id:'q',name:'Home (copia)',active:false}]}};t.card.render();
+ t.click('duplicateProfile');await tick();
+ assert.deepEqual(t.writes[0],{type:'schedule_creator/profile/duplicate',expected_revision:3,profile_id:'p',name:'Home (copia 2)'});
+ }finally{t.close();}
+});
+test('profile editor saves an activation condition',async()=>{
+ const t=setup();try {await tick();t.click('editProfile');
+ assert.match(t.root.querySelector('.sc-activation').textContent,/si attiva solo a mano/);
+ t.click('addCondition');t.set('condition_entity_id','switch.a','input');t.pick('condition_value','on');
+ t.submit();await tick();
+ assert.equal(t.writes[0].type,'schedule_creator/profile/update');
+ assert.deepEqual(t.writes[0].activation,{operator:'state_equals',entity_id:'switch.a',value:'on',lower:null,upper:null,children:[],minimum_duration_seconds:null,hysteresis:null});
  }finally{t.close();}
 });

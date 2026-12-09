@@ -186,13 +186,23 @@ The following commands require an authenticated Home Assistant administrator:
 
 | Command | Required fields | Result |
 |---|---|---|
-| `schedule_creator/profile/create` | `expected_revision`, `name`, `profile_type`; optional `icon`, `color`, `order` | New configuration `revision` and server-created `profile` |
+| `schedule_creator/profile/create` | `expected_revision`, `name`, `profile_type`; optional `icon`, `color`, `order`, `activation` | New configuration `revision` and server-created `profile` |
 | `schedule_creator/profile/update` | `expected_revision`, `profile_id`, at least one editable field | New configuration `revision` and updated `profile` |
 | `schedule_creator/profile/delete` | `expected_revision`, `profile_id` | New configuration `revision` and `deleted_profile_id` |
 | `schedule_creator/profile/set_active` | `expected_revision`, `profile_id`, `active` | New configuration `revision`, all `profiles` and `active_profile_ids` |
+| `schedule_creator/profile/duplicate` | `expected_revision`, `profile_id`, `name` | New configuration `revision` and the copy as `profile` (inactive, last, without `activation`; groups and schedules copied with new ids) |
+
+`activation` (0.8.0, `null` to remove) is a condition tree like a schedule
+`condition`. The profile switches on when it turns true and off when it turns
+false; switching on an exclusive profile stores the exclusive profiles it
+switched off in `restore_profile_ids`, switched back on when the condition turns
+false (unless another exclusive profile is active by then). Only changes of the
+condition act (and the first evaluation after start-up or an edit: on if true,
+off if false only when the condition had switched it on); a profile switched by
+hand forgets `restore_profile_ids`.
 
 `profile_type` is `exclusive` or `shared`. Editable fields are `name`,
-`profile_type`, `icon`, `color` and `order`. IDs, record revisions and timestamps
+`profile_type`, `icon`, `color`, `order` and `activation`. IDs, record revisions and timestamps
 are server-owned. New profiles start inactive. Every successful command advances
 the configuration revision once; create starts the profile revision at 1, while
 update and active-state changes advance affected profile revisions.

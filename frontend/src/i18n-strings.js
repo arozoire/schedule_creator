@@ -2,6 +2,12 @@
 // Keep placeholders such as {time} identical in every language.
 export const STRINGS = {
   en: {
+    "Attivazione automatica": "Automatic activation",
+    "Il profilo si attiva quando la condizione diventa vera e si disattiva quando torna falsa. Un profilo esclusivo, spegnendosi, riattiva quello che aveva sostituito.": "The profile switches on when the condition turns true and off when it turns false. An exclusive profile switching off brings back the one it replaced.",
+    "Nessuna condizione: il profilo si attiva solo a mano o da automazione.": "No condition: the profile is switched only by hand or by an automation.",
+    "Duplica profilo": "Duplicate profile",
+    "{name} (copia)": "{name} (copy)",
+    "{name} (copia {count})": "{name} (copy {count})",
     "Modalità predefinita": "Default mode",
     "Nella card si può sempre cambiare.": "It can always be changed in the card.",
     "Alla scadenza": "When it ends",
@@ -534,6 +540,12 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "The switch in the card changes it on this browser.",
   },
   fr: {
+    "Attivazione automatica": "Activation automatique",
+    "Il profilo si attiva quando la condizione diventa vera e si disattiva quando torna falsa. Un profilo esclusivo, spegnendosi, riattiva quello che aveva sostituito.": "Le profil s’active quand la condition devient vraie et se désactive quand elle redevient fausse. Un profil exclusif qui se désactive réactive celui qu’il avait remplacé.",
+    "Nessuna condizione: il profilo si attiva solo a mano o da automazione.": "Aucune condition : le profil s’active seulement à la main ou par une automatisation.",
+    "Duplica profilo": "Dupliquer le profil",
+    "{name} (copia)": "{name} (copie)",
+    "{name} (copia {count})": "{name} (copie {count})",
     "Modalità predefinita": "Mode par défaut",
     "Nella card si può sempre cambiare.": "Il peut toujours être changé dans la carte.",
     "Alla scadenza": "À l’échéance",
@@ -1066,6 +1078,12 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Le sélecteur de la carte la change sur ce navigateur.",
   },
   de: {
+    "Attivazione automatica": "Automatische Aktivierung",
+    "Il profilo si attiva quando la condizione diventa vera e si disattiva quando torna falsa. Un profilo esclusivo, spegnendosi, riattiva quello che aveva sostituito.": "Das Profil wird aktiv, wenn die Bedingung wahr wird, und inaktiv, wenn sie wieder falsch wird. Ein exklusives Profil aktiviert beim Abschalten wieder das Profil, das es ersetzt hatte.",
+    "Nessuna condizione: il profilo si attiva solo a mano o da automazione.": "Keine Bedingung: Das Profil wird nur von Hand oder per Automation geschaltet.",
+    "Duplica profilo": "Profil duplizieren",
+    "{name} (copia)": "{name} (Kopie)",
+    "{name} (copia {count})": "{name} (Kopie {count})",
     "Modalità predefinita": "Standardmodus",
     "Nella card si può sempre cambiare.": "Er lässt sich in der Karte jederzeit ändern.",
     "Alla scadenza": "Am Ende",
@@ -1598,6 +1616,12 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Der Schalter in der Karte ändert sie in diesem Browser.",
   },
   es: {
+    "Attivazione automatica": "Activación automática",
+    "Il profilo si attiva quando la condizione diventa vera e si disattiva quando torna falsa. Un profilo esclusivo, spegnendosi, riattiva quello che aveva sostituito.": "El perfil se activa cuando la condición se vuelve verdadera y se desactiva cuando vuelve a ser falsa. Un perfil exclusivo, al desactivarse, reactiva el que había sustituido.",
+    "Nessuna condizione: il profilo si attiva solo a mano o da automazione.": "Sin condición: el perfil solo se activa a mano o por una automatización.",
+    "Duplica profilo": "Duplicar perfil",
+    "{name} (copia)": "{name} (copia)",
+    "{name} (copia {count})": "{name} (copia {count})",
     "Modalità predefinita": "Modo predeterminado",
     "Nella card si può sempre cambiare.": "Siempre se puede cambiar en la tarjeta.",
     "Alla scadenza": "Al terminar",
