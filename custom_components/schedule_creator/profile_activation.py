@@ -1,8 +1,8 @@
 """Profiles switched on and off by their own activation condition.
 
 A profile with ``activation`` switches on when the condition turns true and
-off when it turns false; an exclusive one then gives the entities back to the
-exclusive profiles it had switched off (see ``profile_auto_activation``).
+off when it turns false; then the profile chosen in ``release_to`` comes on
+(see ``profile_auto_activation``).
 Only changes of the condition act: a profile switched by hand stays as it is
 until the condition changes again. Evaluation memory (durations, hysteresis)
 lives in memory only, like the schedule conditions.
@@ -170,12 +170,12 @@ class ProfileActivationCoordinator:
                 changes.append((profile.id, wanted))
         self._listen(profiles.values(), now)
         for profile_id, wanted in changes:
-            false_ids = frozenset(
-                item for item, result in self._results.items() if not result
+            true_ids = frozenset(
+                item for item, result in self._results.items() if result
             )
             try:
                 await async_commit_config(
-                    self._hass, profile_auto_activation(profile_id, wanted, false_ids)
+                    self._hass, profile_auto_activation(profile_id, wanted, true_ids)
                 )
             except ValueError:
                 continue  # already as wanted

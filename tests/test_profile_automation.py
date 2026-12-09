@@ -146,7 +146,7 @@ async def test_duplicate_copies_groups_and_schedules(hass, hass_ws_client):
 
 
 async def test_condition_switches_profile_and_gives_back(hass, hass_ws_client):
-    """Shabbat on while the flag is on; Normale comes back when it goes off."""
+    """Shabbat on while the flag is on; the chosen Normale comes on after."""
     admin = await _admin(hass, hass_ws_client)
     normale = await admin.profile("Normale")
     await admin.request(
@@ -156,7 +156,7 @@ async def test_condition_switches_profile_and_gives_back(hass, hass_ws_client):
             "active": True,
         }
     )
-    await admin.profile("Shabbat", activation=_condition())
+    await admin.profile("Shabbat", activation=_condition(), release_to=normale)
     assert admin.active() == ["Normale"]
     await admin.flag("on")
     assert admin.active() == ["Shabbat"]
@@ -230,11 +230,14 @@ def test_wanted_change_rules():
 
 
 async def test_ended_automatic_profile_is_skipped(hass, hass_ws_client):
-    """Holidays end during Shabbat: Normale comes back, not the holidays."""
+    """Holidays end during Shabbat: Normale comes on, not the holidays."""
     admin = await _admin(hass, hass_ws_client)
-    await admin.switch_on(await admin.profile("Normale"))
-    await admin.profile("Ferie", activation=_condition(entity_id=HOLIDAY))
-    await admin.profile("Shabbat", activation=_condition())
+    normale = await admin.profile("Normale")
+    await admin.switch_on(normale)
+    await admin.profile(
+        "Ferie", activation=_condition(entity_id=HOLIDAY), release_to=normale
+    )
+    await admin.profile("Shabbat", activation=_condition(), release_to=normale)
     await admin.flag("on", HOLIDAY)
     assert admin.active() == ["Ferie"]
     await admin.flag("on")
@@ -246,11 +249,14 @@ async def test_ended_automatic_profile_is_skipped(hass, hass_ws_client):
 
 
 async def test_automatic_profiles_nest(hass, hass_ws_client):
-    """Shabbat during the holidays gives back the holidays, then Normale."""
+    """Shabbat during the holidays: the holidays (still true) come back first."""
     admin = await _admin(hass, hass_ws_client)
-    await admin.switch_on(await admin.profile("Normale"))
-    await admin.profile("Ferie", activation=_condition(entity_id=HOLIDAY))
-    await admin.profile("Shabbat", activation=_condition())
+    normale = await admin.profile("Normale")
+    await admin.switch_on(normale)
+    await admin.profile(
+        "Ferie", activation=_condition(entity_id=HOLIDAY), release_to=normale
+    )
+    await admin.profile("Shabbat", activation=_condition(), release_to=normale)
     await admin.flag("on", HOLIDAY)
     await admin.flag("on")
     await admin.flag("off")
@@ -260,23 +266,30 @@ async def test_automatic_profiles_nest(hass, hass_ws_client):
 
 
 async def test_release_to_a_chosen_profile(hass, hass_ws_client):
-    """"Then switch on" a chosen profile, even after a hand switch-on."""
+    """The chosen profile comes on, even after a hand switch-on of Shabbat."""
     admin = await _admin(hass, hass_ws_client)
     away = await admin.profile("Away")
     await admin.switch_on(await admin.profile("Normale"))
-    await admin.profile("Shabbat", activation=_condition(), release_to=away)
+    shabbat = await admin.profile("Shabbat", activation=_condition(), release_to=away)
+    await admin.switch_on(shabbat)
     await admin.flag("on")
     await admin.flag("off")
     assert admin.active() == ["Away"]
 
 
 async def test_release_to_nothing(hass, hass_ws_client):
-    """"No profile": nothing comes back."""
+    """"No profile" (null, or "none" from older clients): nothing comes on."""
     admin = await _admin(hass, hass_ws_client)
     await admin.switch_on(await admin.profile("Normale"))
-    await admin.profile("Shabbat", activation=_condition(), release_to="none")
+    await admin.profile("Shabbat", activation=_condition())
+    await admin.profile(
+        "Ferie", activation=_condition(entity_id=HOLIDAY), release_to="none"
+    )
     await admin.flag("on")
     await admin.flag("off")
+    assert admin.active() == []
+    await admin.flag("on", HOLIDAY)
+    await admin.flag("off", HOLIDAY)
     assert admin.active() == []
 
 

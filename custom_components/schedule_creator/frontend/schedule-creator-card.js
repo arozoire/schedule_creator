@@ -2,6 +2,7 @@
 // Keep placeholders such as {time} identical in every language.
 const STRINGS = {
   en: {
+    "Il profilo si attiva quando la condizione diventa vera. Quando torna falsa si spegne e si attiva il profilo scelto qui sotto (prima, se c’è, un altro profilo automatico con la condizione ancora vera).": "The profile switches on when the condition turns true. When it turns false it switches off and the profile chosen below comes on (first, if any, another automatic profile whose condition is still true).",
     "Quando la condizione torna falsa attiva": "When the condition turns false, switch on",
     "Il profilo di prima": "The profile it replaced",
     "Nessun profilo": "No profile",
@@ -543,6 +544,7 @@ const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "The switch in the card changes it on this browser.",
   },
   fr: {
+    "Il profilo si attiva quando la condizione diventa vera. Quando torna falsa si spegne e si attiva il profilo scelto qui sotto (prima, se c’è, un altro profilo automatico con la condizione ancora vera).": "Le profil s’active quand la condition devient vraie. Quand elle redevient fausse, il se désactive et le profil choisi ci-dessous s’active (d’abord, s’il y en a un, un autre profil automatique dont la condition est encore vraie).",
     "Quando la condizione torna falsa attiva": "Quand la condition redevient fausse, activer",
     "Il profilo di prima": "Le profil qu’il avait remplacé",
     "Nessun profilo": "Aucun profil",
@@ -1084,6 +1086,7 @@ const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Le sélecteur de la carte la change sur ce navigateur.",
   },
   de: {
+    "Il profilo si attiva quando la condizione diventa vera. Quando torna falsa si spegne e si attiva il profilo scelto qui sotto (prima, se c’è, un altro profilo automatico con la condizione ancora vera).": "Das Profil wird aktiv, wenn die Bedingung wahr wird. Wird sie wieder falsch, wird es inaktiv und das unten gewählte Profil aktiv (vorher, falls vorhanden, ein anderes automatisches Profil, dessen Bedingung noch wahr ist).",
     "Quando la condizione torna falsa attiva": "Wenn die Bedingung wieder falsch wird, aktivieren",
     "Il profilo di prima": "Das ersetzte Profil",
     "Nessun profilo": "Kein Profil",
@@ -1625,6 +1628,7 @@ const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Der Schalter in der Karte ändert sie in diesem Browser.",
   },
   es: {
+    "Il profilo si attiva quando la condizione diventa vera. Quando torna falsa si spegne e si attiva il profilo scelto qui sotto (prima, se c’è, un altro profilo automatico con la condizione ancora vera).": "El perfil se activa cuando la condición se vuelve verdadera. Cuando vuelve a ser falsa se desactiva y se activa el perfil elegido abajo (antes, si existe, otro perfil automático cuya condición sigue siendo verdadera).",
     "Quando la condizione torna falsa attiva": "Cuando la condición vuelva a ser falsa, activar",
     "Il profilo di prima": "El perfil que había sustituido",
     "Nessun profilo": "Ningún perfil",
@@ -3869,8 +3873,12 @@ class ScheduleCreatorCard extends HTMLElement {
     let content = '';
     if (kind === 'profile') {
       const activation = this.conditionDraft === undefined ? item?.activation : this.conditionDraft;
+      // Where to go when the condition ends: chosen by the user; proposed is
+      // the exclusive profile in use now (else the first other profile).
+      const others = config.profiles.filter((p) => p.id !== item?.id);
+      const proposed = (others.find((p) => p.active && p.profile_type === 'exclusive') || others[0])?.id || '';
       content = `${field('name', t('Nome'), item?.name)}${select('profile_type', t('Tipo'), [['exclusive',t('Esclusivo')],['shared',t('Condiviso')]], item?.profile_type || 'exclusive')}${iconPicker(d.icon ?? item?.icon)}${colorPicker(d.color ?? item?.color)}${field('order',t('Posizione nell’elenco (0 = primo)'),item?.order ?? 0,'number')}<p>${t('Serve solo a ordinare l’elenco: non cambia priorità né esecuzione.')}</p>
-        <fieldset class="sc-activation"><legend>${t('Attivazione automatica')}</legend><p class="sc-meta">${t('Il profilo si attiva quando la condizione diventa vera e si disattiva quando torna falsa. Un profilo esclusivo, spegnendosi, riattiva quello che aveva sostituito.')}</p>${conditionForm(activation, this._hass, 'condition', t('Nessuna condizione: il profilo si attiva solo a mano o da automazione.'))}${select('release_to', t('Quando la condizione torna falsa attiva'), [['', t('Il profilo di prima')], ['none', t('Nessun profilo')], ...config.profiles.filter((p) => p.id !== item?.id).map((p) => [p.id, p.name])], d.release_to ?? item?.release_to ?? '')}<datalist id="sc-condition-entities">${Object.keys(this._hass.states||{}).sort().map((x)=>`<option value="${esc(x)}">${esc(this._hass.states[x].attributes?.friendly_name||x)}</option>`).join('')}</datalist></fieldset>`;
+        <fieldset class="sc-activation"><legend>${t('Attivazione automatica')}</legend><p class="sc-meta">${t('Il profilo si attiva quando la condizione diventa vera. Quando torna falsa si spegne e si attiva il profilo scelto qui sotto (prima, se c’è, un altro profilo automatico con la condizione ancora vera).')}</p>${conditionForm(activation, this._hass, 'condition', t('Nessuna condizione: il profilo si attiva solo a mano o da automazione.'))}${select('release_to', t('Quando la condizione torna falsa attiva'), [...others.map((p) => [p.id, p.name]), ['', t('Nessun profilo')]], d.release_to ?? (item?.activation ? item.release_to ?? '' : proposed))}<datalist id="sc-condition-entities">${Object.keys(this._hass.states||{}).sort().map((x)=>`<option value="${esc(x)}">${esc(this._hass.states[x].attributes?.friendly_name||x)}</option>`).join('')}</datalist></fieldset>`;
     }
     if (kind === 'group') content = `${field('name',t('Nome'),item?.name)}${iconPicker(d.icon ?? item?.icon)}${colorPicker(d.color ?? item?.color)}${field('order',t('Posizione nell’elenco (0 = primo)'),item?.order ?? 0,'number')}<p>${t('Serve solo a ordinare l’elenco: non cambia priorità né esecuzione.')}</p>${this.entities(d.selectedEntities || item?.entity_ids || [])}`;
     if (kind === 'schedule') {

@@ -411,11 +411,11 @@ class Profile(VersionedModel):
     # Added in 0.8.0, omitted from JSON when unset. ``activation``: the profile
     # switches on while it is true and off when it turns false.
     activation: ConditionNode | None = None
-    # Exclusive profiles it switched off when its condition turned it on, put
-    # back when the condition turns false; None when not switched on by it.
+    # Set (to the exclusive profiles it replaced, for information) while the
+    # condition has switched the profile on; None when switched by hand.
     restore_profile_ids: tuple[str, ...] | None = None
-    # What comes on when the condition switches the profile off: None the
-    # profiles it replaced, RELEASE_NONE nothing, or a profile id.
+    # The profile switched on when the condition switches this one off; None
+    # (or RELEASE_NONE from a client) for none.
     release_to: str | None = None
 
     def __post_init__(self) -> None:

@@ -192,3 +192,24 @@ def test_profile_activation_is_imported() -> None:
     assert activation.entity_id == "binary_sensor.workday_sensor"
     assert activation.value == "off"
     assert config.profiles[0].active is False
+
+
+def test_release_to_by_name() -> None:
+    """release_to names another profile, of the file or already there."""
+    document = copy.deepcopy(EXAMPLE)
+    first = document["profiles"][0]
+    first["activation"] = {
+        "operator": "state_equals",
+        "entity_id": "binary_sensor.workday_sensor",
+        "value": "off",
+    }
+    second = {**copy.deepcopy(first), "name": "Normal"}
+    del second["activation"]
+    first["release_to"] = "normal"
+    document["profiles"].append(second)
+    config, _ = imported_file_config(IntegrationConfig.from_dict(EMPTY), document, NOW)
+    by_name = {profile.name: profile for profile in config.profiles}
+    assert by_name[first["name"]].release_to == by_name["Normal"].id
+
+    first["release_to"] = "Missing"
+    assert "release_to" in _error(document)
