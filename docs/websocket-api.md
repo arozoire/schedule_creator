@@ -186,7 +186,7 @@ The following commands require an authenticated Home Assistant administrator:
 
 | Command | Required fields | Result |
 |---|---|---|
-| `schedule_creator/profile/create` | `expected_revision`, `name`, `profile_type`; optional `icon`, `color`, `order`, `activation` | New configuration `revision` and server-created `profile` |
+| `schedule_creator/profile/create` | `expected_revision`, `name`, `profile_type`; optional `icon`, `color`, `order`, `activation`, `release_to` | New configuration `revision` and server-created `profile` |
 | `schedule_creator/profile/update` | `expected_revision`, `profile_id`, at least one editable field | New configuration `revision` and updated `profile` |
 | `schedule_creator/profile/delete` | `expected_revision`, `profile_id` | New configuration `revision` and `deleted_profile_id` |
 | `schedule_creator/profile/set_active` | `expected_revision`, `profile_id`, `active` | New configuration `revision`, all `profiles` and `active_profile_ids` |
@@ -196,13 +196,16 @@ The following commands require an authenticated Home Assistant administrator:
 `condition`. The profile switches on when it turns true and off when it turns
 false; switching on an exclusive profile stores the exclusive profiles it
 switched off in `restore_profile_ids`, switched back on when the condition turns
-false (unless another exclusive profile is active by then). Only changes of the
+false (unless another exclusive profile is active by then; an automatic profile
+whose own condition is already false is skipped in favour of what it had
+replaced). `release_to` overrides that: `"none"` switches nothing on, a profile
+id switches that profile on. Only changes of the
 condition act (and the first evaluation after start-up or an edit: on if true,
 off if false only when the condition had switched it on); a profile switched by
 hand forgets `restore_profile_ids`.
 
 `profile_type` is `exclusive` or `shared`. Editable fields are `name`,
-`profile_type`, `icon`, `color`, `order` and `activation`. IDs, record revisions and timestamps
+`profile_type`, `icon`, `color`, `order`, `activation` and `release_to`. IDs, record revisions and timestamps
 are server-owned. New profiles start inactive. Every successful command advances
 the configuration revision once; create starts the profile revision at 1, while
 update and active-state changes advance affected profile revisions.

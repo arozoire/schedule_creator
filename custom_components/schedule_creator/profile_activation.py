@@ -170,9 +170,12 @@ class ProfileActivationCoordinator:
                 changes.append((profile.id, wanted))
         self._listen(profiles.values(), now)
         for profile_id, wanted in changes:
+            false_ids = frozenset(
+                item for item, result in self._results.items() if not result
+            )
             try:
                 await async_commit_config(
-                    self._hass, profile_auto_activation(profile_id, wanted)
+                    self._hass, profile_auto_activation(profile_id, wanted, false_ids)
                 )
             except ValueError:
                 continue  # already as wanted

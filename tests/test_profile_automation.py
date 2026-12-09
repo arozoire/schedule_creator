@@ -8,12 +8,13 @@ from custom_components.schedule_creator.const import DOMAIN
 from custom_components.schedule_creator.profile_activation import wanted_change
 
 FLAG = "input_boolean.shabbat"
+HOLIDAY = "input_boolean.ferie"
 
 
-def _condition(value="on"):
+def _condition(value="on", entity_id=FLAG):
     return {
         "operator": "state_equals",
-        "entity_id": FLAG,
+        "entity_id": entity_id,
         "value": value,
         "lower": None,
         "upper": None,
@@ -40,28 +41,38 @@ class _Admin:
         await self.hass.async_block_till_done()
         return response["result"]
 
-    async def profile(self, name, **extra):
+    async def profile(self, name, profile_type="exclusive", **extra):
         result = await self.request(
             {
                 "type": "schedule_creator/profile/create",
                 "name": name,
-                "profile_type": "exclusive",
+                "profile_type": profile_type,
                 **extra,
             }
         )
         return result["profile"]["id"]
 
+    async def switch_on(self, profile_id):
+        await self.request(
+            {
+                "type": "schedule_creator/profile/set_active",
+                "profile_id": profile_id,
+                "active": True,
+            }
+        )
+
     def active(self):
         names = {profile.id: profile.name for profile in self.config.profiles}
         return sorted(names[item] for item in self.config.active_profile_ids)
 
-    async def flag(self, value):
-        self.hass.states.async_set(FLAG, value)
+    async def flag(self, value, entity_id=FLAG):
+        self.hass.states.async_set(entity_id, value)
         await self.hass.async_block_till_done()
 
 
 async def _admin(hass, hass_ws_client):
     hass.states.async_set(FLAG, "off")
+    hass.states.async_set(HOLIDAY, "off")
     hass.states.async_set("climate.floor", "heat", {"hvac_modes": ["heat", "off"]})
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
@@ -216,3 +227,65 @@ def test_wanted_change_rules():
     assert wanted_change(off, True, True) is None
     assert wanted_change(by_hand, False, True) is False
     assert wanted_change(off, False, True) is None
+
+
+async def test_ended_automatic_profile_is_skipped(hass, hass_ws_client):
+    """Holidays end during Shabbat: Normale comes back, not the holidays."""
+    admin = await _admin(hass, hass_ws_client)
+    await admin.switch_on(await admin.profile("Normale"))
+    await admin.profile("Ferie", activation=_condition(entity_id=HOLIDAY))
+    await admin.profile("Shabbat", activation=_condition())
+    await admin.flag("on", HOLIDAY)
+    assert admin.active() == ["Ferie"]
+    await admin.flag("on")
+    assert admin.active() == ["Shabbat"]
+    await admin.flag("off", HOLIDAY)
+    assert admin.active() == ["Shabbat"]
+    await admin.flag("off")
+    assert admin.active() == ["Normale"]
+
+
+async def test_automatic_profiles_nest(hass, hass_ws_client):
+    """Shabbat during the holidays gives back the holidays, then Normale."""
+    admin = await _admin(hass, hass_ws_client)
+    await admin.switch_on(await admin.profile("Normale"))
+    await admin.profile("Ferie", activation=_condition(entity_id=HOLIDAY))
+    await admin.profile("Shabbat", activation=_condition())
+    await admin.flag("on", HOLIDAY)
+    await admin.flag("on")
+    await admin.flag("off")
+    assert admin.active() == ["Ferie"]
+    await admin.flag("off", HOLIDAY)
+    assert admin.active() == ["Normale"]
+
+
+async def test_release_to_a_chosen_profile(hass, hass_ws_client):
+    """"Then switch on" a chosen profile, even after a hand switch-on."""
+    admin = await _admin(hass, hass_ws_client)
+    away = await admin.profile("Away")
+    await admin.switch_on(await admin.profile("Normale"))
+    await admin.profile("Shabbat", activation=_condition(), release_to=away)
+    await admin.flag("on")
+    await admin.flag("off")
+    assert admin.active() == ["Away"]
+
+
+async def test_release_to_nothing(hass, hass_ws_client):
+    """"No profile": nothing comes back."""
+    admin = await _admin(hass, hass_ws_client)
+    await admin.switch_on(await admin.profile("Normale"))
+    await admin.profile("Shabbat", activation=_condition(), release_to="none")
+    await admin.flag("on")
+    await admin.flag("off")
+    assert admin.active() == []
+
+
+async def test_shared_automatic_profile_leaves_the_others(hass, hass_ws_client):
+    """A shared profile only switches itself."""
+    admin = await _admin(hass, hass_ws_client)
+    await admin.switch_on(await admin.profile("Normale"))
+    await admin.profile("Luci", "shared", activation=_condition())
+    await admin.flag("on")
+    assert admin.active() == ["Luci", "Normale"]
+    await admin.flag("off")
+    assert admin.active() == ["Normale"]
