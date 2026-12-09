@@ -265,7 +265,12 @@ def test_profile_activation_keeps_the_old_shape(model_data: dict) -> None:
     assert profile.to_dict() == raw
 
     condition = model_data["config"]["schedules"][0]["condition"]
-    data = {**raw, "activation": condition, "restore_profile_ids": []}
+    data = {
+        **raw,
+        "activation": condition,
+        "restore_profile_ids": [],
+        "release_to": "none",
+    }
     automatic = Profile.from_dict(data)
     assert automatic.restore_profile_ids == ()
     assert automatic.to_dict() == data

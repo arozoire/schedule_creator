@@ -391,6 +391,9 @@ class VersionedModel:
         }
 
 
+RELEASE_NONE = "none"
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Profile(VersionedModel):
     """A named activation scope for schedules."""
@@ -411,6 +414,9 @@ class Profile(VersionedModel):
     # Exclusive profiles it switched off when its condition turned it on, put
     # back when the condition turns false; None when not switched on by it.
     restore_profile_ids: tuple[str, ...] | None = None
+    # What comes on when the condition switches the profile off: None the
+    # profiles it replaced, RELEASE_NONE nothing, or a profile id.
+    release_to: str | None = None
 
     def __post_init__(self) -> None:
         VersionedModel.__post_init__(self)
@@ -443,13 +449,15 @@ class Profile(VersionedModel):
         object.__setattr__(self, "profile_type", profile_type)
         object.__setattr__(self, "created_at", created_at)
         object.__setattr__(self, "updated_at", updated_at)
+        if self.release_to is not None and self.release_to != RELEASE_NONE:
+            _uuid(self.release_to, "profile.release_to")
         object.__setattr__(self, "restore_profile_ids", restore)
 
     def to_dict(self) -> dict[str, Any]:
         """Encode the profile; without the 0.8.0 fields it keeps the old shape."""
 
         payload = VersionedModel.to_dict(self)
-        for key in ("activation", "restore_profile_ids"):
+        for key in ("activation", "restore_profile_ids", "release_to"):
             if payload[key] is None:
                 payload.pop(key)
         return payload
@@ -462,7 +470,7 @@ class Profile(VersionedModel):
             data,
             cls,
             "profile",
-            optional=frozenset({"activation", "restore_profile_ids"}),
+            optional=frozenset({"activation", "restore_profile_ids", "release_to"}),
         )
         activation = item.get("activation")
         restore = item.get("restore_profile_ids")
@@ -488,6 +496,7 @@ class Profile(VersionedModel):
                 if restore is None
                 else _tuple(restore, "profile.restore_profile_ids")
             ),
+            release_to=_optional_string(item.get("release_to"), "profile.release_to"),
         )
 
 

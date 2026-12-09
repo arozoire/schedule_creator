@@ -12,7 +12,10 @@ After each update restart Home Assistant and reload the dashboard.
   true and off when it turns false; an exclusive profile then brings back the
   one it replaced. Useful with a workday, holiday or calendar sensor instead of
   an automation. A profile switched by hand stays until the condition changes.
-  Also `activation` in the import file (#89).
+  "When the condition turns false, switch on": the profile it replaced (the
+  default), a chosen profile, or none. Nested automatic profiles (Shabbat
+  during the holidays) give each other back in order, and one whose condition
+  ended meanwhile is skipped. Also `activation` in the import file (#89).
 
 ## 0.7.0
 

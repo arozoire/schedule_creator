@@ -2,6 +2,9 @@
 // Keep placeholders such as {time} identical in every language.
 const STRINGS = {
   en: {
+    "Quando la condizione torna falsa attiva": "When the condition turns false, switch on",
+    "Il profilo di prima": "The profile it replaced",
+    "Nessun profilo": "No profile",
     "Attivazione automatica": "Automatic activation",
     "Il profilo si attiva quando la condizione diventa vera e si disattiva quando torna falsa. Un profilo esclusivo, spegnendosi, riattiva quello che aveva sostituito.": "The profile switches on when the condition turns true and off when it turns false. An exclusive profile switching off brings back the one it replaced.",
     "Nessuna condizione: il profilo si attiva solo a mano o da automazione.": "No condition: the profile is switched only by hand or by an automation.",
@@ -540,6 +543,9 @@ const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "The switch in the card changes it on this browser.",
   },
   fr: {
+    "Quando la condizione torna falsa attiva": "Quand la condition redevient fausse, activer",
+    "Il profilo di prima": "Le profil qu’il avait remplacé",
+    "Nessun profilo": "Aucun profil",
     "Attivazione automatica": "Activation automatique",
     "Il profilo si attiva quando la condizione diventa vera e si disattiva quando torna falsa. Un profilo esclusivo, spegnendosi, riattiva quello che aveva sostituito.": "Le profil s’active quand la condition devient vraie et se désactive quand elle redevient fausse. Un profil exclusif qui se désactive réactive celui qu’il avait remplacé.",
     "Nessuna condizione: il profilo si attiva solo a mano o da automazione.": "Aucune condition : le profil s’active seulement à la main ou par une automatisation.",
@@ -1078,6 +1084,9 @@ const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Le sélecteur de la carte la change sur ce navigateur.",
   },
   de: {
+    "Quando la condizione torna falsa attiva": "Wenn die Bedingung wieder falsch wird, aktivieren",
+    "Il profilo di prima": "Das ersetzte Profil",
+    "Nessun profilo": "Kein Profil",
     "Attivazione automatica": "Automatische Aktivierung",
     "Il profilo si attiva quando la condizione diventa vera e si disattiva quando torna falsa. Un profilo esclusivo, spegnendosi, riattiva quello che aveva sostituito.": "Das Profil wird aktiv, wenn die Bedingung wahr wird, und inaktiv, wenn sie wieder falsch wird. Ein exklusives Profil aktiviert beim Abschalten wieder das Profil, das es ersetzt hatte.",
     "Nessuna condizione: il profilo si attiva solo a mano o da automazione.": "Keine Bedingung: Das Profil wird nur von Hand oder per Automation geschaltet.",
@@ -1616,6 +1625,9 @@ const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Der Schalter in der Karte ändert sie in diesem Browser.",
   },
   es: {
+    "Quando la condizione torna falsa attiva": "Cuando la condición vuelva a ser falsa, activar",
+    "Il profilo di prima": "El perfil que había sustituido",
+    "Nessun profilo": "Ningún perfil",
     "Attivazione automatica": "Activación automática",
     "Il profilo si attiva quando la condizione diventa vera e si disattiva quando torna falsa. Un profilo esclusivo, spegnendosi, riattiva quello che aveva sostituito.": "El perfil se activa cuando la condición se vuelve verdadera y se desactiva cuando vuelve a ser falsa. Un perfil exclusivo, al desactivarse, reactiva el que había sustituido.",
     "Nessuna condizione: il profilo si attiva solo a mano o da automazione.": "Sin condición: el perfil solo se activa a mano o por una automatización.",
@@ -3858,7 +3870,7 @@ class ScheduleCreatorCard extends HTMLElement {
     if (kind === 'profile') {
       const activation = this.conditionDraft === undefined ? item?.activation : this.conditionDraft;
       content = `${field('name', t('Nome'), item?.name)}${select('profile_type', t('Tipo'), [['exclusive',t('Esclusivo')],['shared',t('Condiviso')]], item?.profile_type || 'exclusive')}${iconPicker(d.icon ?? item?.icon)}${colorPicker(d.color ?? item?.color)}${field('order',t('Posizione nell’elenco (0 = primo)'),item?.order ?? 0,'number')}<p>${t('Serve solo a ordinare l’elenco: non cambia priorità né esecuzione.')}</p>
-        <fieldset class="sc-activation"><legend>${t('Attivazione automatica')}</legend><p class="sc-meta">${t('Il profilo si attiva quando la condizione diventa vera e si disattiva quando torna falsa. Un profilo esclusivo, spegnendosi, riattiva quello che aveva sostituito.')}</p>${conditionForm(activation, this._hass, 'condition', t('Nessuna condizione: il profilo si attiva solo a mano o da automazione.'))}<datalist id="sc-condition-entities">${Object.keys(this._hass.states||{}).sort().map((x)=>`<option value="${esc(x)}">${esc(this._hass.states[x].attributes?.friendly_name||x)}</option>`).join('')}</datalist></fieldset>`;
+        <fieldset class="sc-activation"><legend>${t('Attivazione automatica')}</legend><p class="sc-meta">${t('Il profilo si attiva quando la condizione diventa vera e si disattiva quando torna falsa. Un profilo esclusivo, spegnendosi, riattiva quello che aveva sostituito.')}</p>${conditionForm(activation, this._hass, 'condition', t('Nessuna condizione: il profilo si attiva solo a mano o da automazione.'))}${select('release_to', t('Quando la condizione torna falsa attiva'), [['', t('Il profilo di prima')], ['none', t('Nessun profilo')], ...config.profiles.filter((p) => p.id !== item?.id).map((p) => [p.id, p.name])], d.release_to ?? item?.release_to ?? '')}<datalist id="sc-condition-entities">${Object.keys(this._hass.states||{}).sort().map((x)=>`<option value="${esc(x)}">${esc(this._hass.states[x].attributes?.friendly_name||x)}</option>`).join('')}</datalist></fieldset>`;
     }
     if (kind === 'group') content = `${field('name',t('Nome'),item?.name)}${iconPicker(d.icon ?? item?.icon)}${colorPicker(d.color ?? item?.color)}${field('order',t('Posizione nell’elenco (0 = primo)'),item?.order ?? 0,'number')}<p>${t('Serve solo a ordinare l’elenco: non cambia priorità né esecuzione.')}</p>${this.entities(d.selectedEntities || item?.entity_ids || [])}`;
     if (kind === 'schedule') {
@@ -4047,7 +4059,7 @@ class ScheduleCreatorCard extends HTMLElement {
         payload = {confirm: 'RESET'};
       }
       phase = t('preparazione dei dati');
-      if (kind === 'profile') payload = { name: data.name.trim(), profile_type: data.profile_type, icon: data.icon || null, color: data.color || null, order: Number(data.order), activation: readCondition(form) };
+      if (kind === 'profile') payload = { name: data.name.trim(), profile_type: data.profile_type, icon: data.icon || null, color: data.color || null, order: Number(data.order), activation: readCondition(form), release_to: data.release_to || null };
       if (kind === 'group') payload = { name: data.name.trim(), entity_ids: this.draft.selectedEntities, icon: data.icon || null, color: data.color || null, order: Number(data.order) };
       if (kind === 'schedule') {
         phase = t('validazione delle entità');

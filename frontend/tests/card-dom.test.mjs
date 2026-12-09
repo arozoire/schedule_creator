@@ -468,5 +468,15 @@ test('profile editor saves an activation condition',async()=>{
  t.submit();await tick();
  assert.equal(t.writes[0].type,'schedule_creator/profile/update');
  assert.deepEqual(t.writes[0].activation,{operator:'state_equals',entity_id:'switch.a',value:'on',lower:null,upper:null,children:[],minimum_duration_seconds:null,hysteresis:null});
+ assert.equal(t.writes[0].release_to,null);
+ }finally{t.close();}
+});
+test('profile editor offers what comes on after the condition',async()=>{
+ const t=setup();try {await tick();
+ t.card.adapter.state={...structuredClone(t.snapshot),config:{...structuredClone(t.snapshot.config),profiles:[{id:'p',name:'Home',active:true},{id:'q',name:'Zona',active:false}]}};t.card.render();
+ t.click('editProfile');
+ assert.deepEqual([...t.root.querySelectorAll('[name="release_to"] option')].map((o)=>o.value),['','none','q']);
+ t.set('release_to','q');t.submit();await tick();
+ assert.equal(t.writes[0].release_to,'q');
  }finally{t.close();}
 });

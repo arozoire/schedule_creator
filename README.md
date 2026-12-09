@@ -164,9 +164,10 @@ inactive profile ("Home (copy)"), to make a holiday or vacation variant.
 
 **Automatic activation** (profile editor): the profile switches on while a
 condition is true, for example `binary_sensor.workday_sensor` is `off`, and off
-when it turns false. An exclusive profile then brings back the profile it had
-replaced. Switching profiles by hand still works: the condition only acts when
-it changes. A slot that should be running starts at once when its profile
+when it turns false. Then an exclusive profile brings back the profile it had
+replaced, or the profile you choose in "When the condition turns false, switch
+on" (or none). Switching profiles by hand still works: the condition only acts
+when it changes. A slot that should be running starts at once when its profile
 switches on.
 
 The two icons at the right of the profile line switch the week between
