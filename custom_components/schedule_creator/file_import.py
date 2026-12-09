@@ -212,7 +212,9 @@ def import_file_profiles(
     for p_index, raw_profile in enumerate(raw_profiles):
         path = f"profiles[{p_index}]"
         profile = _clean(
-            raw_profile, path, {"name", "profile_type", "icon", "color", "groups"}
+            raw_profile,
+            path,
+            {"name", "profile_type", "icon", "color", "groups", "activation"},
         )
         base = name = _name(profile, path)
         copy = 2
@@ -252,6 +254,15 @@ def import_file_profiles(
                 "icon": profile.get("icon"),
                 "color": profile.get("color"),
                 "groups": groups,
+                **(
+                    {
+                        "activation": _condition(
+                            profile["activation"], f"{path}.activation"
+                        )
+                    }
+                    if profile.get("activation") is not None
+                    else {}
+                ),
             }
         )
     return profiles

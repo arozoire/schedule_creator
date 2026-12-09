@@ -22,7 +22,7 @@ from homeassistant.core import HomeAssistant
 
 from .models import Group, IntegrationConfig, Profile, Schedule
 from .mutation_api import MutationClientError, async_mutate_config
-from .schedule_api import _nested_changes
+from .schedule_api import _condition, _nested_changes
 
 _REVISION = vol.All(int, vol.Range(min=0))
 _SOURCE = vol.In(("weekly-schedule-card",))
@@ -90,10 +90,20 @@ def merged_config(
     for p_index, raw_profile in enumerate(profiles_in):
         item = _fields(
             raw_profile,
-            {"name", "profile_type", "icon", "color", "groups"},
+            {"name", "profile_type", "icon", "color", "groups", "activation"},
             {"name", "profile_type", "groups"},
             "profile",
         )
+        try:
+            activation = (
+                None
+                if item.get("activation") is None
+                else {"activation": _condition(item["activation"])}
+            )
+        except ValueError as err:
+            raise MutationClientError(
+                "invalid_import", "Invalid profile activation in the import."
+            ) from err
         profile = Profile.from_dict(
             {
                 "schema_version": 1,
@@ -107,6 +117,7 @@ def merged_config(
                 "order": order + p_index,
                 "created_at": stamp,
                 "updated_at": stamp,
+                **(activation or {}),
             }
         )
         profiles.append(profile)

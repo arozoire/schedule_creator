@@ -2,6 +2,18 @@
 
 After each update restart Home Assistant and reload the dashboard.
 
+## 0.8.0
+
+- **Duplicate profile** (Manage profiles and groups): copies the profile with
+  its groups and schedules into a new, inactive profile, "Home (copy)", to make
+  a variant (holidays, vacation) without building it again.
+- **Automatic activation of a profile**: in the profile editor, a condition
+  (same editor as the schedule conditions) switches the profile on while it is
+  true and off when it turns false; an exclusive profile then brings back the
+  one it replaced. Useful with a workday, holiday or calendar sensor instead of
+  an automation. A profile switched by hand stays until the condition changes.
+  Also `activation` in the import file (#89).
+
 ## 0.7.0
 
 - **Quick Timer "At the end"**: the same Quick Timer card has a new choice,

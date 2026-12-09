@@ -405,6 +405,12 @@ class Profile(VersionedModel):
     order: int
     created_at: datetime
     updated_at: datetime
+    # Added in 0.8.0, omitted from JSON when unset. ``activation``: the profile
+    # switches on while it is true and off when it turns false.
+    activation: ConditionNode | None = None
+    # Exclusive profiles it switched off when its condition turned it on, put
+    # back when the condition turns false; None when not switched on by it.
+    restore_profile_ids: tuple[str, ...] | None = None
 
     def __post_init__(self) -> None:
         VersionedModel.__post_init__(self)
@@ -422,15 +428,44 @@ class Profile(VersionedModel):
         updated_at = _utc_datetime(self.updated_at, "profile.updated_at")
         if updated_at < created_at:
             _fail("profile.updated_at", "must not precede created_at")
+        if self.activation is not None and not isinstance(
+            self.activation, ConditionNode
+        ):
+            _fail("profile.activation", "must be a condition")
+        restore = (
+            None
+            if self.restore_profile_ids is None
+            else tuple(
+                _uuid(value, f"profile.restore_profile_ids[{index}]")
+                for index, value in enumerate(self.restore_profile_ids)
+            )
+        )
         object.__setattr__(self, "profile_type", profile_type)
         object.__setattr__(self, "created_at", created_at)
         object.__setattr__(self, "updated_at", updated_at)
+        object.__setattr__(self, "restore_profile_ids", restore)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Encode the profile; without the 0.8.0 fields it keeps the old shape."""
+
+        payload = VersionedModel.to_dict(self)
+        for key in ("activation", "restore_profile_ids"):
+            if payload[key] is None:
+                payload.pop(key)
+        return payload
 
     @classmethod
     def from_dict(cls, data: object) -> Self:
         """Decode and validate a profile."""
 
-        item = _strict_record(data, cls, "profile")
+        item = _strict_record(
+            data,
+            cls,
+            "profile",
+            optional=frozenset({"activation", "restore_profile_ids"}),
+        )
+        activation = item.get("activation")
+        restore = item.get("restore_profile_ids")
         return cls(
             schema_version=_integer(item["schema_version"], "profile.schema_version"),
             id=_uuid(item["id"], "profile.id"),
@@ -445,6 +480,14 @@ class Profile(VersionedModel):
             order=_integer(item["order"], "profile.order", minimum=0),
             created_at=_utc_datetime(item["created_at"], "profile.created_at"),
             updated_at=_utc_datetime(item["updated_at"], "profile.updated_at"),
+            activation=(
+                None if activation is None else ConditionNode.from_dict(activation)
+            ),
+            restore_profile_ids=(
+                None
+                if restore is None
+                else _tuple(restore, "profile.restore_profile_ids")
+            ),
         )
 
 

@@ -9,7 +9,7 @@ import { isWscBackup, convertWscBackup, wscImportPayload } from './wsc-import.js
 import { t, setLanguage, locale } from './i18n.js';
 
 const STYLE = '__SC_CSS__';
-const CARD_VERSION = '0.7.0';
+const CARD_VERSION = '0.8.0';
 const DAYS = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[char]);
 const tint = (value) => /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value || '') ? value : '#03a9f4';
@@ -268,7 +268,7 @@ class ScheduleCreatorCard extends HTMLElement {
       ${this.nowTiles(config, occurrences, state.quick_timers || [])}
       <div class="sc-toolbar"><h2>${t('Settimana')}${group ? ` · ${esc(group.name)}` : ''}</h2>${groups.length ? `<nav class="tab-bar" aria-label="${t('Gruppi')}">${tabs}</nav>` : ''}</div>
       ${schedules.length ? `${layout === 'rows' ? `<section class="sc-week-rows" aria-label="${t('Programmazione settimanale')}">${weekRowsHtml(segments, {today: now.weekday, minutes: now.minutes, color: colorFor, live: (s) => runningState(s.id), block: (seg) => ['button', `type="button" data-command="editSchedule" data-id="${esc(seg.schedule.id)}"`], escape: esc})}</section>` : `<section class="sc-timeline" data-scroll="timeline" aria-label="${t('Programmazione settimanale')}">${slots}</section>`}${legend}<details data-section="schedules" class="sc-schedules"><summary>${t('Gestisci schedule ({count})', {count: schedules.length})}</summary><ul class="sc-list">${schedules.map((schedule) => `<li class="sc-entry" style="--block-color:${colorFor(schedule)}"><div class="sc-entry-copy"><strong>${esc(schedule.name)}</strong><span class="sc-meta">${esc(schedule.target_entity_ids.map((id)=>this._hass.states[id]?.attributes?.friendly_name || id).join(', '))} · ${schedule.enabled ? '' : `${t('disabilitato')} · `}${schedule.time_slots?.length === 1 ? t('1 fascia') : t('{count} fasce', {count: schedule.time_slots?.length ?? 0})}</span></div>${editable ? `<div class="sc-entry-actions">${button('editSchedule',t('Modifica'),schedule.id)}${button('deleteSchedule',t('Elimina'),schedule.id)}</div>` : ''}</li>`).join('')}</ul></details>` : `<${editable ? `button type="button" data-command="${!profile ? 'newProfile' : !group ? 'newGroup' : 'newSchedule'}"` : 'div'} class="sc-empty"><strong>${!profile ? t('Inizia dal tuo primo profilo') : !group ? t('Aggiungi un gruppo di dispositivi') : t('La settimana è ancora libera')}</strong>${!profile ? t('Organizza la casa per abitudini, ambienti o stagioni.') : !group ? t('Riunisci i dispositivi che vuoi programmare.') : t('Tocca qui o su un orario del calendario per creare uno schedule.')}</${editable ? 'button' : 'div'}>`}
-      ${editable ? `<details class="sc-management" data-section="management" ${!profile || !group ? 'open' : ''}><summary>${t('Gestisci profili e gruppi')}</summary><div class="sc-controls">${button('newProfile',`＋ ${t('Profilo')}`)}${profile ? `${button('editProfile',t('Modifica profilo'),profile.id)}${button('toggleProfile',profile.active ? t('Disattiva profilo') : t('Attiva profilo'),profile.id)}${button('deleteProfile',t('Elimina profilo'),profile.id)}${button('newGroup',`＋ ${t('Gruppo')}`)}` : ''}${group ? `${button('editGroup',t('Modifica gruppo'),group.id)}${button('deleteGroup',t('Elimina gruppo'),group.id)}` : ''}</div></details>` : `<p class="sc-meta">${t('Vista in sola lettura: serve un amministratore per modificare.')}</p>`}
+      ${editable ? `<details class="sc-management" data-section="management" ${!profile || !group ? 'open' : ''}><summary>${t('Gestisci profili e gruppi')}</summary><div class="sc-controls">${button('newProfile',`＋ ${t('Profilo')}`)}${profile ? `${button('editProfile',t('Modifica profilo'),profile.id)}${button('toggleProfile',profile.active ? t('Disattiva profilo') : t('Attiva profilo'),profile.id)}${button('duplicateProfile',t('Duplica profilo'),profile.id)}${button('deleteProfile',t('Elimina profilo'),profile.id)}${button('newGroup',`＋ ${t('Gruppo')}`)}` : ''}${group ? `${button('editGroup',t('Modifica gruppo'),group.id)}${button('deleteGroup',t('Elimina gruppo'),group.id)}` : ''}</div></details>` : `<p class="sc-meta">${t('Vista in sola lettura: serve un amministratore per modificare.')}</p>`}
       ${profiles.length ? this.overview(config, profiles) : ''}
       ${editable ? `<details class="sc-maintenance" data-section="maintenance"><summary>${t('Manutenzione · backup, import e RESET')}</summary><p class="sc-meta">${t('Il backup salva profili, gruppi e schedule in un file JSON. Il ripristino li sostituisce e lascia i profili disattivati. L’import (file di Schedule Creator, per esempio scritto da un assistente IA, o backup della weekly-schedule-card) li aggiunge in un nuovo profilo disattivato. RESET cancella tutti i dati di Schedule Creator.')}</p><div class="sc-controls">${button('exportBackup',t('Salva backup'))}${button('newRestore',t('Ripristina backup'))}${button('newImport',t('Importa schedule'))}${button('newReset','RESET…')}</div></details>` : ''}
       <details class="sc-operational" data-section="operational"><summary>${t('Attività · {slots} fasce in corso · {timers} timer', {slots: state.operational?.occurrences?.length ?? 0, timers: state.quick_timers?.length ?? 0})}${failures.length ? ` · ${t('{count} errori', {count: failures.length})}` : ''}</summary>${failures.length ? `<div class="sc-failures"><strong>${t('Comandi non riusciti')}</strong><ul>${failures.map((f) => `<li>${esc(this.failureText(f))}</li>`).join('')}</ul></div>` : ''}${(state.operational?.occurrences || []).map((x) => `<p>${esc(config.schedules?.find((s) => s.id === x.schedule_id)?.name || x.schedule_id)}: ${esc(x.state)}, ${t('condizione')} ${esc(x.condition_branch)}, ${t('termine')} ${esc(x.end_utc)}</p>`).join('') || `<p>${t('Nessuna fascia attiva.')}</p>`}${(state.operational?.leases || []).map((x) => `<p>${esc(x.entity_id)}: ${esc(x.state)} (${esc(x.controller_type)})</p>`).join('')}${(state.quick_timers || []).map((x) => `<p>${t('Timer')} ${esc(this._hass.states[x.entity_id]?.attributes?.friendly_name || x.entity_id)}: <span data-expiry="${esc(x.expires_at)}"></span> ${editable ? button('cancelTimer',t('Annulla timer'),x.id) : ''}</p>`).join('')}</details>` : '';
@@ -322,7 +322,7 @@ class ScheduleCreatorCard extends HTMLElement {
       const groups = (config.groups || []).filter((g) => g.profile_id === p.id).length;
       const schedules = (config.schedules || []).filter((x) => x.profile_id === p.id);
       const entities = new Set(schedules.flatMap((x) => x.target_entity_ids)).size;
-      return `<li class="sc-overview-row" style="--pchip-color:${tint(p.color)}"><span class="sc-dot"></span><strong>${esc(p.name)}</strong><span class="sc-badge ${p.active ? 'is-active' : ''}">${p.active ? t('Attivo') : t('Inattivo')}</span><span class="sc-meta">${p.profile_type === 'exclusive' ? t('Esclusivo') : t('Condiviso')} · ${t('{groups} gruppi · {schedules} schedule · {entities} entità', {groups, schedules: schedules.length, entities})}</span></li>`;
+      return `<li class="sc-overview-row" style="--pchip-color:${tint(p.color)}"><span class="sc-dot"></span><strong>${esc(p.name)}</strong><span class="sc-badge ${p.active ? 'is-active' : ''}">${p.active ? t('Attivo') : t('Inattivo')}</span><span class="sc-meta">${p.profile_type === 'exclusive' ? t('Esclusivo') : t('Condiviso')} · ${p.activation ? `${t('Automatico')} · ` : ''}${t('{groups} gruppi · {schedules} schedule · {entities} entità', {groups, schedules: schedules.length, entities})}</span></li>`;
     }).join('');
     return `<details class="sc-overview" data-section="overview"><summary>${t('Panoramica profili e interazioni')}</summary><ul class="sc-overview-list">${rows}</ul><p class="sc-meta">${t('<strong>Esclusivo</strong>: attivandolo si disattivano gli altri profili esclusivi. <strong>Condiviso</strong>: resta attivo insieme agli altri. Solo i profili attivi eseguono i loro schedule. Se due fasce comandano la stessa entità vince quella iniziata per ultima; a parità un Quick Timer prevale su uno schedule con condizione, che prevale su uno normale. L’ordine serve solo a disporre profili e gruppi.')}</p><h4>${t('Entità comandate da più profili')}</h4>${shared.length ? `<ul class="sc-overview-list">${shared.join('')}</ul>` : `<p class="sc-meta">${t('Nessuna: ogni entità è programmata da un solo profilo.')}</p>`}</details>`;
   }
@@ -559,7 +559,11 @@ class ScheduleCreatorCard extends HTMLElement {
     const item = this.editRecord;
     const d = this.draft || {};
     let content = '';
-    if (kind === 'profile') content = `${field('name', t('Nome'), item?.name)}${select('profile_type', t('Tipo'), [['exclusive',t('Esclusivo')],['shared',t('Condiviso')]], item?.profile_type || 'exclusive')}${iconPicker(d.icon ?? item?.icon)}${colorPicker(d.color ?? item?.color)}${field('order',t('Posizione nell’elenco (0 = primo)'),item?.order ?? 0,'number')}<p>${t('Serve solo a ordinare l’elenco: non cambia priorità né esecuzione.')}</p>`;
+    if (kind === 'profile') {
+      const activation = this.conditionDraft === undefined ? item?.activation : this.conditionDraft;
+      content = `${field('name', t('Nome'), item?.name)}${select('profile_type', t('Tipo'), [['exclusive',t('Esclusivo')],['shared',t('Condiviso')]], item?.profile_type || 'exclusive')}${iconPicker(d.icon ?? item?.icon)}${colorPicker(d.color ?? item?.color)}${field('order',t('Posizione nell’elenco (0 = primo)'),item?.order ?? 0,'number')}<p>${t('Serve solo a ordinare l’elenco: non cambia priorità né esecuzione.')}</p>
+        <fieldset class="sc-activation"><legend>${t('Attivazione automatica')}</legend><p class="sc-meta">${t('Il profilo si attiva quando la condizione diventa vera e si disattiva quando torna falsa. Un profilo esclusivo, spegnendosi, riattiva quello che aveva sostituito.')}</p>${conditionForm(activation, this._hass, 'condition', t('Nessuna condizione: il profilo si attiva solo a mano o da automazione.'))}<datalist id="sc-condition-entities">${Object.keys(this._hass.states||{}).sort().map((x)=>`<option value="${esc(x)}">${esc(this._hass.states[x].attributes?.friendly_name||x)}</option>`).join('')}</datalist></fieldset>`;
+    }
     if (kind === 'group') content = `${field('name',t('Nome'),item?.name)}${iconPicker(d.icon ?? item?.icon)}${colorPicker(d.color ?? item?.color)}${field('order',t('Posizione nell’elenco (0 = primo)'),item?.order ?? 0,'number')}<p>${t('Serve solo a ordinare l’elenco: non cambia priorità né esecuzione.')}</p>${this.entities(d.selectedEntities || item?.entity_ids || [])}`;
     if (kind === 'schedule') {
       const owner = config.groups.find((g) => g.id === this.ownerGroup);
@@ -675,6 +679,7 @@ class ScheduleCreatorCard extends HTMLElement {
     }
     if (command === 'suggestName') { this.capture(); this.updateSuggestions(true); return; }
     if (command === 'exportBackup') { await this.exportBackup(); return; }
+    if (command === 'duplicateProfile') { await this.duplicateProfile(id); return; }
     if (/^(new|edit)/.test(command)) { this.openEditor(command, id); return; }
     const types = { toggleProfile: 'profile/set_active', deleteProfile: 'profile/delete', deleteGroup: 'group/delete', deleteSchedule: 'schedule/delete', cancelTimer: 'quick_timer/cancel' };
     return this.runCommand(command, id, types);
@@ -699,6 +704,15 @@ class ScheduleCreatorCard extends HTMLElement {
       if (slot) this.slotDraft = [slot];
       this.draft = null; this.localError = null; this.localErrorDetails = null; this.render();
     }
+  }
+  async duplicateProfile(id) {
+    const profiles = this.adapter.state.config.profiles, source = profiles.find((p) => p.id === id);
+    if (!source) return;
+    const taken = new Set(profiles.map((p) => p.name));
+    let name = t('{name} (copia)', {name: source.name});
+    for (let n = 2; taken.has(name); n++) name = t('{name} (copia {count})', {name: source.name, count: n});
+    if (this.adapter.conflicted && !confirm(t('I dati sono cambiati su un altro client. Hai verificato le modifiche prima di procedere?'))) return;
+    await this.adapter.mutate('profile/duplicate', {profile_id: id, name});
   }
   async runCommand(command, id, types) {
     if (!types[command]) return;
@@ -737,7 +751,7 @@ class ScheduleCreatorCard extends HTMLElement {
         payload = {confirm: 'RESET'};
       }
       phase = t('preparazione dei dati');
-      if (kind === 'profile') payload = { name: data.name.trim(), profile_type: data.profile_type, icon: data.icon || null, color: data.color || null, order: Number(data.order) };
+      if (kind === 'profile') payload = { name: data.name.trim(), profile_type: data.profile_type, icon: data.icon || null, color: data.color || null, order: Number(data.order), activation: readCondition(form) };
       if (kind === 'group') payload = { name: data.name.trim(), entity_ids: this.draft.selectedEntities, icon: data.icon || null, color: data.color || null, order: Number(data.order) };
       if (kind === 'schedule') {
         phase = t('validazione delle entità');

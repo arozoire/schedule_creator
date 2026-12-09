@@ -166,8 +166,8 @@ function leafForm(node, path, hass) {
   return `<fieldset class="sc-condition" data-condition="${path}">${entity}${now}${body}${durationField}${remove}</fieldset>`;
 }
 
-export function conditionForm(node, hass, path = 'condition') {
-  if (!node) return `<p>${t('Nessuna condizione: lo schedule esegue sempre nelle sue fasce.')}</p><button type="button" data-command="addCondition">＋ ${t('Condizione')}</button>`;
+export function conditionForm(node, hass, path = 'condition', empty = null) {
+  if (!node) return `<p>${empty || t('Nessuna condizione: lo schedule esegue sempre nelle sue fasce.')}</p><button type="button" data-command="addCondition">＋ ${t('Condizione')}</button>`;
   if (!['and', 'or'].includes(node.operator)) return `${leafForm(node, path, hass)}${path === 'condition' ? `<button type="button" data-command="addCondition">＋ ${t('Altra condizione')}</button>` : ''}`;
   const group = `<div class="sc-field"><span class="sc-field-label">${t('Quando vale lo schedule')}</span>${radios(`${path}_operator`, [['and', t('Tutte le condizioni')], ['or', t('Almeno una')]], node.operator)}</div>`;
   return `<div class="sc-condition-group" data-condition="${path}">${group}${node.children.map((child, i) => conditionForm(child, hass, `${path}.${i}`)).join('')}<button type="button" data-command="${path === 'condition' ? 'addCondition' : 'addConditionChild'}" data-id="${path}">＋ ${t('Altra condizione')}</button></div>`;

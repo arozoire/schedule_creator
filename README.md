@@ -64,6 +64,9 @@ schedules, sensors and services – see
 
 - **Profiles and groups** – organise the house by habits (home, away, night) and
   rooms. Exclusive profiles switch each other off; shared ones run together.
+  **Duplicate** a profile to start a variant, and let a profile switch itself
+  on and off with a condition (holidays, vacation, a calendar or workday
+  sensor).
 - **Weekly time slots** – drag a slot on a 24 h bar that shows the other
   schedules of the same devices and snaps to their edges. Weekday / weekend
   shortcuts, several slots per schedule, overnight slots, and start or end at
@@ -155,6 +158,16 @@ layout: rows              # optional: start with the week as rows
 
 Create profiles, groups and schedules, see what is running now and manage
 backups. Editing requires an administrator; other users get a read-only view.
+
+**Duplicate profile** copies a profile with its groups and schedules into a new,
+inactive profile ("Home (copy)"), to make a holiday or vacation variant.
+
+**Automatic activation** (profile editor): the profile switches on while a
+condition is true, for example `binary_sensor.workday_sensor` is `off`, and off
+when it turns false. An exclusive profile then brings back the profile it had
+replaced. Switching profiles by hand still works: the condition only acts when
+it changes. A slot that should be running starts at once when its profile
+switches on.
 
 The two icons at the right of the profile line switch the week between
 **columns** (one per day) and **rows** (one per day, a bar for each slot;

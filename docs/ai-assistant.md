@@ -89,7 +89,7 @@ One JSON object: profiles contain groups, groups contain schedules. Copy
 
 | Record | Fields (*required*) |
 | --- | --- |
-| **Profile** | *`name`*, *`groups`*, `profile_type` (`exclusive`, the default: switches the other exclusive profiles off; or `shared`), `icon` (`mdi:…`), `color` (`#rrggbb`) |
+| **Profile** | *`name`*, *`groups`*, `profile_type` (`exclusive`, the default: switches the other exclusive profiles off; or `shared`), `icon` (`mdi:…`), `color` (`#rrggbb`), `activation` (a condition, same format as below: the profile switches itself on while it is true and gives back the replaced exclusive profile when it turns false) |
 | **Group** | *`name`* (a room), `entity_ids` (its devices; the devices of its schedules are added), `schedules`, `icon`, `color` |
 | **Schedule** | *`name`*, *`time_slots`*, *`start_action`*, `target_entity_ids` (default: all the group's devices; all of the same type), `end_action`, `condition`, `enabled` (default `true`), `inclusion_dates` / `exclusion_dates` (`"YYYY-MM-DD"`) |
 | **Time slot** | *`weekdays`* (0 = Monday … 6 = Sunday, or `"mon"`…`"sun"`, `"workdays"`, `"weekend"`, `"daily"`), *`start`*, *`end`* (`"HH:MM"`; an end earlier than the start ends the next day), or `start_sun` / `end_sun` (`sunrise` / `sunset`) with `start_offset_minutes` / `end_offset_minutes` (±360) instead of the time |

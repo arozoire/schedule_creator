@@ -176,3 +176,19 @@ async def test_file_import_requires_admin(
         client, {"type": "schedule_creator/import/file/preview", "file": EXAMPLE}
     )
     assert response["error"]["code"] == "unauthorized"
+
+
+def test_profile_activation_is_imported() -> None:
+    """A profile can carry its activation condition in the file."""
+    document = copy.deepcopy(EXAMPLE)
+    document["profiles"][0]["activation"] = {
+        "operator": "state_equals",
+        "entity_id": "binary_sensor.workday_sensor",
+        "value": "off",
+    }
+    config, _ = imported_file_config(IntegrationConfig.from_dict(EMPTY), document, NOW)
+    activation = config.profiles[0].activation
+    assert activation is not None
+    assert activation.entity_id == "binary_sensor.workday_sensor"
+    assert activation.value == "off"
+    assert config.profiles[0].active is False
