@@ -30,6 +30,7 @@ from .control import async_register_services, async_remove_services
 from .frontend_loader import async_register_frontend
 from .horizon import HorizonRefreshCoordinator
 from .journal import RecoveryInstruction, build_recovery_plan
+from .profile_activation import ProfileActivationCoordinator
 from .reconciliation import (
     async_home_time_zone,
     async_reconcile_horizon,
@@ -62,6 +63,7 @@ class ScheduleCreatorRuntimeData:
     status_notifications: StatusNotificationCoordinator
     stats: StatsCoordinator
     climate_limits: ClimateLimitsCoordinator
+    profile_activation: ProfileActivationCoordinator
     loaded: bool = True
 
     async def async_shutdown(self) -> None:
@@ -74,6 +76,7 @@ class ScheduleCreatorRuntimeData:
         self.snapshots.shutdown()
         self.action_execution.shutdown()
         self.status_notifications.shutdown()
+        self.profile_activation.shutdown()
         await self.stats.async_shutdown()
         await self.climate_limits.async_shutdown()
         await self.storage.async_shutdown()
@@ -171,6 +174,7 @@ async def async_setup_entry(
             ),
             stats=stats,
             climate_limits=climate_limits,
+            profile_activation=ProfileActivationCoordinator(hass, storage.config),
         )
         action_execution.start(now)
         snapshots.start()
@@ -180,6 +184,9 @@ async def async_setup_entry(
         entry.runtime_data.status_notifications.start()
         stats.start()
         climate_limits.start()
+        # Profiles follow their conditions once the entities exist.
+        if started:
+            entry.runtime_data.profile_activation.start()
         if not started:
             entry.async_on_unload(
                 async_at_started(hass, lambda _hass: _async_first_run(hass, entry))
@@ -201,6 +208,7 @@ async def _async_first_run(
         now = datetime.now(UTC)
         await runtime.conditions.async_refresh(now)
         runtime.occurrence_boundaries.reschedule(now)
+        runtime.profile_activation.start()
 
 
 async def async_unload_entry(

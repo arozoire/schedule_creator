@@ -14,6 +14,7 @@ from custom_components.schedule_creator.models import (
     ModelValidationError,
     Occurrence,
     PendingOperation,
+    Profile,
     QuickTimer,
     QuickTimerMode,
     Snapshot,
@@ -253,3 +254,18 @@ def test_quick_timer_mode_keeps_the_old_shape(model_data: dict) -> None:
 
     with pytest.raises(ModelValidationError, match="quick_timer.mode"):
         QuickTimer.from_dict({**data, "mode": "later"})
+
+
+def test_profile_activation_keeps_the_old_shape(model_data: dict) -> None:
+    """Profiles without the 0.8.0 fields encode as before."""
+
+    raw = model_data["config"]["profiles"][0]
+    profile = Profile.from_dict(raw)
+    assert profile.activation is None and profile.restore_profile_ids is None
+    assert profile.to_dict() == raw
+
+    condition = model_data["config"]["schedules"][0]["condition"]
+    data = {**raw, "activation": condition, "restore_profile_ids": []}
+    automatic = Profile.from_dict(data)
+    assert automatic.restore_profile_ids == ()
+    assert automatic.to_dict() == data
