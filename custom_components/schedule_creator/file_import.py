@@ -214,7 +214,15 @@ def import_file_profiles(
         profile = _clean(
             raw_profile,
             path,
-            {"name", "profile_type", "icon", "color", "groups", "activation"},
+            {
+                "name",
+                "profile_type",
+                "icon",
+                "color",
+                "groups",
+                "activation",
+                "release_to",
+            },
         )
         base = name = _name(profile, path)
         copy = 2
@@ -254,6 +262,11 @@ def import_file_profiles(
                 "icon": profile.get("icon"),
                 "color": profile.get("color"),
                 "groups": groups,
+                **(
+                    {"release_to": profile["release_to"]}
+                    if isinstance(profile.get("release_to"), str)
+                    else {}
+                ),
                 **(
                     {
                         "activation": _condition(

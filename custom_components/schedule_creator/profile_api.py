@@ -42,10 +42,10 @@ _RELEASE = vol.Any(None, str)
 def _release_to(
     config: IntegrationConfig, profile_id: str, value: str | None
 ) -> str | None:
-    """None (the replaced profiles), RELEASE_NONE, or another profile's id."""
+    """The profile switched on after the condition, or None for none."""
 
     if value is None or value == RELEASE_NONE:
-        return value
+        return None
     if value == profile_id or all(item.id != value for item in config.profiles):
         raise MutationClientError("not_found", "Profile to switch on was not found.")
     return value
@@ -279,13 +279,9 @@ def _switched(
     now: datetime,
     wanted: Mapping[str, bool],
     restore: Mapping[str, tuple[str, ...] | None] | None = None,
-    keep: frozenset[str] = frozenset(),
 ) -> IntegrationConfig:
-    """Profiles switched on or off.
-
-    A switched profile forgets what to restore, unless it is in ``keep``
-    (switched by a condition: it still knows what it had replaced).
-    """
+    """Profiles switched on or off; a switched profile loses its mark of being
+    switched on by its condition, unless ``restore`` sets it."""
 
     restore = restore or {}
     profiles: list[Profile] = []
@@ -298,13 +294,7 @@ def _switched(
             replace(
                 profile,
                 active=active,
-                restore_profile_ids=(
-                    restore[profile.id]
-                    if profile.id in restore
-                    else profile.restore_profile_ids
-                    if profile.id in keep
-                    else None
-                ),
+                restore_profile_ids=restore.get(profile.id),
                 revision=profile.revision + 1,
                 updated_at=max(profile.updated_at, now),
             )
@@ -350,39 +340,16 @@ def profile_activation(profile_id: str, wanted: bool) -> ConfigMutation:
     return mutation
 
 
-def _given_back(
-    ids: tuple[str, ...],
-    known: Mapping[str, Profile],
-    false_ids: frozenset[str],
-    seen: set[str],
-) -> list[str]:
-    """Exclusive profiles to bring back; an automatic one whose condition is
-    already false hands over what it had replaced itself."""
-
-    result: list[str] = []
-    for item in ids:
-        if item in seen or item not in known:
-            continue
-        seen.add(item)
-        profile = known[item]
-        if profile.activation is not None and item in false_ids:
-            result += _given_back(
-                profile.restore_profile_ids or (), known, false_ids, seen
-            )
-        elif profile.profile_type is ProfileType.EXCLUSIVE:
-            result.append(item)
-    return result
-
-
 def profile_auto_activation(
-    profile_id: str, wanted: bool, false_ids: frozenset[str] = frozenset()
+    profile_id: str, wanted: bool, true_ids: frozenset[str] = frozenset()
 ) -> ConfigMutation:
     """Switch a profile by its activation condition.
 
-    On: it remembers the exclusive profiles it switches off. Off: what its
-    ``release_to`` says comes on, by default the profiles it had replaced
-    (skipping automatic ones whose condition, in ``false_ids``, is false), unless
-    another exclusive profile was switched on meanwhile.
+    On: it switches the other exclusive profiles off. Off: another automatic
+    exclusive profile whose condition is still true (in ``true_ids``) comes
+    back, for instance the holidays after a Shabbat inside them; otherwise the
+    profile chosen in ``release_to``, or none. Nothing comes on when another
+    exclusive profile was switched on meanwhile.
     """
 
     def mutation(config: IntegrationConfig, now: datetime) -> IntegrationConfig:
@@ -396,24 +363,32 @@ def profile_auto_activation(
                 now,
                 {selected.id: True, **dict.fromkeys(others, False)},
                 {selected.id: tuple(others)},
-                frozenset(others),
             )
         changes = {selected.id: False}
-        known = {profile.id: profile for profile in config.profiles}
-        exclusive = selected.profile_type is ProfileType.EXCLUSIVE
-        if exclusive and _exclusive_others(config, selected):
+        if selected.profile_type is ProfileType.EXCLUSIVE and _exclusive_others(
+            config, selected
+        ):
             return _switched(config, now, changes)  # chosen by hand meanwhile
-        release = selected.release_to
-        back: list[str] = []
-        if release is not None and release != RELEASE_NONE:
-            if release in known and release != selected.id:
-                back = [release]
-        elif release is None and exclusive:
-            back = _given_back(
-                selected.restore_profile_ids or (), known, false_ids, {selected.id}
-            )
-        changes.update(dict.fromkeys(back, True))
-        return _switched(config, now, changes, keep=frozenset(back))
+        still_on = sorted(
+            (
+                profile
+                for profile in config.profiles
+                if profile.id != selected.id
+                and profile.activation is not None
+                and profile.id in true_ids
+                and profile.profile_type is ProfileType.EXCLUSIVE
+                and not profile.active
+            ),
+            key=lambda profile: (profile.order, profile.name),
+        )
+        known = {profile.id for profile in config.profiles}
+        restore: dict[str, tuple[str, ...] | None] = {}
+        if still_on:
+            changes[still_on[0].id] = True
+            restore[still_on[0].id] = ()  # switched on by its condition
+        elif selected.release_to in known and selected.release_to != selected.id:
+            changes[selected.release_to] = True
+        return _switched(config, now, changes, restore)
 
     return mutation
 

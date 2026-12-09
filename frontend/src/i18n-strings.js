@@ -2,6 +2,7 @@
 // Keep placeholders such as {time} identical in every language.
 export const STRINGS = {
   en: {
+    "Il profilo si attiva quando la condizione diventa vera. Quando torna falsa si spegne e si attiva il profilo scelto qui sotto (prima, se c’è, un altro profilo automatico con la condizione ancora vera).": "The profile switches on when the condition turns true. When it turns false it switches off and the profile chosen below comes on (first, if any, another automatic profile whose condition is still true).",
     "Quando la condizione torna falsa attiva": "When the condition turns false, switch on",
     "Il profilo di prima": "The profile it replaced",
     "Nessun profilo": "No profile",
@@ -543,6 +544,7 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "The switch in the card changes it on this browser.",
   },
   fr: {
+    "Il profilo si attiva quando la condizione diventa vera. Quando torna falsa si spegne e si attiva il profilo scelto qui sotto (prima, se c’è, un altro profilo automatico con la condizione ancora vera).": "Le profil s’active quand la condition devient vraie. Quand elle redevient fausse, il se désactive et le profil choisi ci-dessous s’active (d’abord, s’il y en a un, un autre profil automatique dont la condition est encore vraie).",
     "Quando la condizione torna falsa attiva": "Quand la condition redevient fausse, activer",
     "Il profilo di prima": "Le profil qu’il avait remplacé",
     "Nessun profilo": "Aucun profil",
@@ -1084,6 +1086,7 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Le sélecteur de la carte la change sur ce navigateur.",
   },
   de: {
+    "Il profilo si attiva quando la condizione diventa vera. Quando torna falsa si spegne e si attiva il profilo scelto qui sotto (prima, se c’è, un altro profilo automatico con la condizione ancora vera).": "Das Profil wird aktiv, wenn die Bedingung wahr wird. Wird sie wieder falsch, wird es inaktiv und das unten gewählte Profil aktiv (vorher, falls vorhanden, ein anderes automatisches Profil, dessen Bedingung noch wahr ist).",
     "Quando la condizione torna falsa attiva": "Wenn die Bedingung wieder falsch wird, aktivieren",
     "Il profilo di prima": "Das ersetzte Profil",
     "Nessun profilo": "Kein Profil",
@@ -1625,6 +1628,7 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Der Schalter in der Karte ändert sie in diesem Browser.",
   },
   es: {
+    "Il profilo si attiva quando la condizione diventa vera. Quando torna falsa si spegne e si attiva il profilo scelto qui sotto (prima, se c’è, un altro profilo automatico con la condizione ancora vera).": "El perfil se activa cuando la condición se vuelve verdadera. Cuando vuelve a ser falsa se desactiva y se activa el perfil elegido abajo (antes, si existe, otro perfil automático cuya condición sigue siendo verdadera).",
     "Quando la condizione torna falsa attiva": "Cuando la condición vuelva a ser falsa, activar",
     "Il profilo di prima": "El perfil que había sustituido",
     "Nessun profilo": "Ningún perfil",

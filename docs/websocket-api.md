@@ -194,15 +194,13 @@ The following commands require an authenticated Home Assistant administrator:
 
 `activation` (0.8.0, `null` to remove) is a condition tree like a schedule
 `condition`. The profile switches on when it turns true and off when it turns
-false; switching on an exclusive profile stores the exclusive profiles it
-switched off in `restore_profile_ids`, switched back on when the condition turns
-false (unless another exclusive profile is active by then; an automatic profile
-whose own condition is already false is skipped in favour of what it had
-replaced). `release_to` overrides that: `"none"` switches nothing on, a profile
-id switches that profile on. Only changes of the
-condition act (and the first evaluation after start-up or an edit: on if true,
-off if false only when the condition had switched it on); a profile switched by
-hand forgets `restore_profile_ids`.
+false. Then, unless another exclusive profile was switched on meanwhile, the
+first other automatic exclusive profile whose condition is still true comes on
+(by `order`), otherwise the profile in `release_to` (a profile id; `null` or
+`"none"` for none). `restore_profile_ids` is set while the condition has
+switched the profile on (the exclusive profiles it replaced, for information).
+Only changes of the condition act (and the first evaluation after start-up or
+an edit: on if true, off if false only when the condition had switched it on).
 
 `profile_type` is `exclusive` or `shared`. Editable fields are `name`,
 `profile_type`, `icon`, `color`, `order`, `activation` and `release_to`. IDs, record revisions and timestamps

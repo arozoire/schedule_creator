@@ -7,6 +7,7 @@ Imported profiles are always inactive, so an import never sends commands.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime
 from typing import Any
 from uuid import uuid4
@@ -20,7 +21,7 @@ from homeassistant.components.websocket_api.decorators import (
 )
 from homeassistant.core import HomeAssistant
 
-from .models import Group, IntegrationConfig, Profile, Schedule
+from .models import RELEASE_NONE, Group, IntegrationConfig, Profile, Schedule
 from .mutation_api import MutationClientError, async_mutate_config
 from .schedule_api import _condition, _nested_changes
 
@@ -30,6 +31,15 @@ MAX_IMPORT_PROFILES = 20
 MAX_IMPORT_GROUPS = 100
 MAX_IMPORT_SCHEDULES = 500
 MAX_IMPORT_HISTORY = 20
+_PROFILE_FIELDS = {
+    "name",
+    "profile_type",
+    "icon",
+    "color",
+    "groups",
+    "activation",
+    "release_to",
+}
 _SCHEDULE_FIELDS = {
     "name",
     "enabled",
@@ -56,6 +66,33 @@ def _fields(
     ):
         raise MutationClientError("invalid_import", f"Invalid {path} in the import.")
     return value
+
+
+def _released(
+    current: IntegrationConfig, raw: list[Any], profiles: list[Profile]
+) -> list[Profile]:
+    """Resolve ``release_to`` given by name: an imported profile first (by its
+    name in the file or as added), then an existing one; "none" for none."""
+
+    by_name: dict[str, str] = {}
+    for profile in current.profiles:
+        by_name.setdefault(profile.name.casefold(), profile.id)
+    for item, profile in zip(raw, profiles, strict=True):
+        by_name[profile.name.casefold()] = profile.id
+        by_name[str(item.get("name", "")).casefold()] = profile.id
+    result: list[Profile] = []
+    for item, profile in zip(raw, profiles, strict=True):
+        name = item.get("release_to")
+        if name is None or name == RELEASE_NONE:
+            result.append(profile)
+            continue
+        target = by_name.get(str(name).casefold())
+        if target is None or target == profile.id:
+            raise MutationClientError(
+                "invalid_import", f"release_to: no other profile called {name!r}."
+            )
+        result.append(replace(profile, release_to=target))
+    return result
 
 
 def merged_config(
@@ -90,7 +127,7 @@ def merged_config(
     for p_index, raw_profile in enumerate(profiles_in):
         item = _fields(
             raw_profile,
-            {"name", "profile_type", "icon", "color", "groups", "activation"},
+            _PROFILE_FIELDS,
             {"name", "profile_type", "groups"},
             "profile",
         )
@@ -179,6 +216,7 @@ def merged_config(
                         }
                     )
                 )
+    profiles = _released(current, profiles_in, profiles)
     # Rebuild through the strict decoder so the whole result is validated.
     payload = current.to_dict()
     metadata = dict(payload["migration_metadata"])
