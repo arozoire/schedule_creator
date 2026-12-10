@@ -171,7 +171,7 @@ true, that one comes back first: Shabbat during the holidays goes back to the
 holidays. Switching profiles by hand still works: the condition only acts when
 it changes. With **Show as an extra day, next to Mon–Sun** (off by default) the
 main card shows that profile as one more day of the week, such as "Holiday",
-instead of a separate week. A slot that should be running starts at once when its profile
+instead of a separate week: [step by step](docs/extra-day.md). A slot that should be running starts at once when its profile
 switches on.
 
 The two icons at the right of the profile line switch the week between

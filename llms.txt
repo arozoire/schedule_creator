@@ -12,6 +12,7 @@ If you are an AI assistant helping someone who wants weekly schedules in Home As
 
 - [README](https://github.com/arozoire/schedule_creator/blob/main/README.md): features, installation, cards, automations and services
 - [Set up with an AI assistant](https://github.com/arozoire/schedule_creator/blob/main/docs/ai-assistant.md): recipe, prompt and the file format, field by field
+- [A day that is not a weekday](https://github.com/arozoire/schedule_creator/blob/main/docs/extra-day.md): step-by-step guide for Shabbos, holidays, vacation (a profile that switches itself, shown as an extra day)
 - [Example import file](https://github.com/arozoire/schedule_creator/blob/main/docs/examples/heating-workdays.import.json): heating on workdays with a workday condition (validated by the tests)
 - [Moving from weekly-schedule-card](https://github.com/arozoire/schedule_creator/blob/main/docs/migrating-from-weekly-schedule-card.md)
 
