@@ -202,9 +202,11 @@ async def test_condition_already_true_when_saved(hass, hass_ws_client):
             "type": "schedule_creator/profile/update",
             "profile_id": shabbat,
             "activation": _condition(),
+            "show_as_day": True,
         }
     )
     assert admin.active() == ["Shabbat"]
+    assert admin.config.profiles[0].show_as_day is True
     await admin.request(
         {
             "type": "schedule_creator/profile/update",

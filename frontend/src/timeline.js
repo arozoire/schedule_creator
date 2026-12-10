@@ -26,3 +26,22 @@ export function weeklySegments(schedules) {
   }
   return days;
 }
+
+// An automatic profile the user chose to see as one more day, not as a week.
+export const isDayProfile = (profile) => !!profile?.activation && profile.show_as_day === true;
+
+// All the slots of a day profile on a single day, overnight ones wrapped.
+export function daySegments(schedules) {
+  const copies = schedules.map((source) => ({...source, source, time_slots: (source.time_slots || []).map((slot) => ({...slot, weekdays: [0,1,2,3,4,5,6]}))}));
+  return weeklySegments(copies)[0].map((segment) => ({...segment, schedule: segment.schedule.source}));
+}
+
+// The extra days of the week on screen: the viewed profile itself, or the day
+// profiles with schedules on the devices of the viewed group.
+export function extraDays(config, profile, group, schedules) {
+  const own = isDayProfile(profile);
+  return (own ? [profile] : (config.profiles || []).filter((p) => isDayProfile(p) && p.id !== profile?.id))
+    .map((p) => ({profile: p, own, schedules: own ? schedules : (config.schedules || []).filter((s) => s.profile_id === p.id && s.target_entity_ids.some((id) => group?.entity_ids?.includes(id)))}))
+    .filter((day) => own || day.schedules.length)
+    .map((day) => ({...day, segments: daySegments(day.schedules)}));
+}

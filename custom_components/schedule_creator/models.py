@@ -417,6 +417,9 @@ class Profile(VersionedModel):
     # The profile switched on when the condition switches this one off; None
     # (or RELEASE_NONE from a client) for none.
     release_to: str | None = None
+    # Display only (0.9.0): the cards show this profile as one more day, next
+    # to Monday-Sunday, instead of a week.
+    show_as_day: bool = False
 
     def __post_init__(self) -> None:
         VersionedModel.__post_init__(self)
@@ -434,6 +437,7 @@ class Profile(VersionedModel):
         updated_at = _utc_datetime(self.updated_at, "profile.updated_at")
         if updated_at < created_at:
             _fail("profile.updated_at", "must not precede created_at")
+        _boolean(self.show_as_day, "profile.show_as_day")
         if self.activation is not None and not isinstance(
             self.activation, ConditionNode
         ):
@@ -460,6 +464,8 @@ class Profile(VersionedModel):
         for key in ("activation", "restore_profile_ids", "release_to"):
             if payload[key] is None:
                 payload.pop(key)
+        if not self.show_as_day:
+            payload.pop("show_as_day")
         return payload
 
     @classmethod
@@ -470,7 +476,9 @@ class Profile(VersionedModel):
             data,
             cls,
             "profile",
-            optional=frozenset({"activation", "restore_profile_ids", "release_to"}),
+            optional=frozenset(
+                {"activation", "restore_profile_ids", "release_to", "show_as_day"}
+            ),
         )
         activation = item.get("activation")
         restore = item.get("restore_profile_ids")
@@ -497,6 +505,7 @@ class Profile(VersionedModel):
                 else _tuple(restore, "profile.restore_profile_ids")
             ),
             release_to=_optional_string(item.get("release_to"), "profile.release_to"),
+            show_as_day=_boolean(item.get("show_as_day", False), "profile.show_as_day"),
         )
 
 

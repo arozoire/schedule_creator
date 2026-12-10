@@ -186,7 +186,7 @@ The following commands require an authenticated Home Assistant administrator:
 
 | Command | Required fields | Result |
 |---|---|---|
-| `schedule_creator/profile/create` | `expected_revision`, `name`, `profile_type`; optional `icon`, `color`, `order`, `activation`, `release_to` | New configuration `revision` and server-created `profile` |
+| `schedule_creator/profile/create` | `expected_revision`, `name`, `profile_type`; optional `icon`, `color`, `order`, `activation`, `release_to`, `show_as_day` | New configuration `revision` and server-created `profile` |
 | `schedule_creator/profile/update` | `expected_revision`, `profile_id`, at least one editable field | New configuration `revision` and updated `profile` |
 | `schedule_creator/profile/delete` | `expected_revision`, `profile_id` | New configuration `revision` and `deleted_profile_id` |
 | `schedule_creator/profile/set_active` | `expected_revision`, `profile_id`, `active` | New configuration `revision`, all `profiles` and `active_profile_ids` |
@@ -203,7 +203,8 @@ Only changes of the condition act (and the first evaluation after start-up or
 an edit: on if true, off if false only when the condition had switched it on).
 
 `profile_type` is `exclusive` or `shared`. Editable fields are `name`,
-`profile_type`, `icon`, `color`, `order`, `activation` and `release_to`. IDs, record revisions and timestamps
+`profile_type`, `icon`, `color`, `order`, `activation`, `release_to` and `show_as_day`
+(boolean, display only). IDs, record revisions and timestamps
 are server-owned. New profiles start inactive. Every successful command advances
 the configuration revision once; create starts the profile revision at 1, while
 update and active-state changes advance affected profile revisions.

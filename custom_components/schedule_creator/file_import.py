@@ -222,6 +222,7 @@ def import_file_profiles(
                 "groups",
                 "activation",
                 "release_to",
+                "show_as_day",
             },
         )
         base = name = _name(profile, path)
@@ -262,6 +263,7 @@ def import_file_profiles(
                 "icon": profile.get("icon"),
                 "color": profile.get("color"),
                 "groups": groups,
+                "show_as_day": profile.get("show_as_day", False),
                 **(
                     {"release_to": profile["release_to"]}
                     if isinstance(profile.get("release_to"), str)

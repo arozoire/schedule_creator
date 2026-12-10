@@ -127,6 +127,7 @@ async def _mutate(
         vol.Optional("order", default=0): _ORDER,
         vol.Optional("activation", default=None): _ACTIVATION,
         vol.Optional("release_to", default=None): _RELEASE,
+        vol.Optional("show_as_day", default=False): bool,
     }
 )
 @async_response
@@ -151,6 +152,7 @@ async def websocket_create_profile(
             updated_at=now,
             activation=_activation(msg["activation"]),
             release_to=_release_to(config, profile_id, msg["release_to"]),
+            show_as_day=msg["show_as_day"],
         )
         return replace(
             config,
@@ -184,6 +186,7 @@ async def websocket_create_profile(
         vol.Optional("order"): _ORDER,
         vol.Optional("activation"): _ACTIVATION,
         vol.Optional("release_to"): _RELEASE,
+        vol.Optional("show_as_day"): bool,
     }
 )
 @async_response
@@ -192,7 +195,7 @@ async def websocket_update_profile(
 ) -> None:
     """Update editable profile fields and advance its record revision."""
 
-    editable = {"name", "profile_type", "icon", "color", "order"}
+    editable = {"name", "profile_type", "icon", "color", "order", "show_as_day"}
 
     def mutation(config: IntegrationConfig, now: datetime) -> IntegrationConfig:
         current = _profile(config, msg["profile_id"])
@@ -420,6 +423,7 @@ def profile_duplication(profile_id: str, copy_id: str, name: str) -> ConfigMutat
             activation=None,
             restore_profile_ids=None,
             release_to=None,
+            show_as_day=False,
             order=max((item.order for item in config.profiles), default=0) + 1,
             revision=1,
             created_at=now,

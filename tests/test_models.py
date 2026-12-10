@@ -270,7 +270,9 @@ def test_profile_activation_keeps_the_old_shape(model_data: dict) -> None:
         "activation": condition,
         "restore_profile_ids": [],
         "release_to": "none",
+        "show_as_day": True,
     }
     automatic = Profile.from_dict(data)
     assert automatic.restore_profile_ids == ()
+    assert automatic.show_as_day is True
     assert automatic.to_dict() == data
