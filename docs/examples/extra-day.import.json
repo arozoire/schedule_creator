@@ -1,0 +1,43 @@
+{
+  "format": "schedule_creator.import",
+  "format_version": 1,
+  "profiles": [
+    {
+      "name": "Everyday",
+      "groups": [
+        {
+          "name": "Master Bedroom",
+          "entity_ids": ["climate.master_bedroom"],
+          "schedules": [
+            {
+              "name": "Bedroom · day",
+              "time_slots": [{"weekdays": [0, 1, 2, 3, 4, 5, 6], "start": "07:00", "end": "22:00"}],
+              "start_action": {"action": "apply_state", "data": {"state": "heat", "temperature": 21}},
+              "end_action": {"action": "apply_state", "data": {"state": "heat", "temperature": 18}}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Shabbos / Yom Tov",
+      "activation": {"operator": "state_equals", "entity_id": "binary_sensor.jewish_calendar_issur_melacha_in_effect", "value": "on"},
+      "release_to": "Everyday",
+      "show_as_day": true,
+      "groups": [
+        {
+          "name": "Master Bedroom",
+          "entity_ids": ["climate.master_bedroom"],
+          "schedules": [
+            {
+              "name": "Bedroom · Shabbos day",
+              "time_slots": [{"weekdays": [0, 1, 2, 3, 4, 5, 6], "start": "07:00", "end": "23:00"}],
+              "start_action": {"action": "apply_state", "data": {"state": "heat", "temperature": 22}},
+              "end_action": {"action": "apply_state", "data": {"state": "heat", "temperature": 18}}
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

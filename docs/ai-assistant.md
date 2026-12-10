@@ -118,6 +118,8 @@ slot does not run (for example on public holidays with a workday sensor).
 
 ## Days that are different: profiles that switch themselves
 
+Step-by-step guide: [A day that is not a weekday](extra-day.md).
+
 Holidays, vacations, school terms, Shabbat and Yom Tov, shift weeks: when some
 days need a different plan, do **not** repeat a condition on every schedule.
 Use one exclusive profile per kind of day, with its own schedules **without**
