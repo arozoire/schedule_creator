@@ -27,6 +27,7 @@ from .models import (
     Schedule,
 )
 from .mutation_api import ConfigMutation, MutationClientError, async_mutate_config
+from .reconciliation import _without_ids
 from .schedule_api import _condition
 
 _REVISION = vol.All(int, vol.Range(min=0))
@@ -187,6 +188,7 @@ async def websocket_create_profile(
         vol.Optional("activation"): _ACTIVATION,
         vol.Optional("release_to"): _RELEASE,
         vol.Optional("show_as_day"): bool,
+        vol.Optional("activation_paused"): bool,
     }
 )
 @async_response
@@ -195,7 +197,15 @@ async def websocket_update_profile(
 ) -> None:
     """Update editable profile fields and advance its record revision."""
 
-    editable = {"name", "profile_type", "icon", "color", "order", "show_as_day"}
+    editable = {
+        "name",
+        "profile_type",
+        "icon",
+        "color",
+        "order",
+        "show_as_day",
+        "activation_paused",
+    }
 
     def mutation(config: IntegrationConfig, now: datetime) -> IntegrationConfig:
         current = _profile(config, msg["profile_id"])
@@ -203,9 +213,17 @@ async def websocket_update_profile(
         if "profile_type" in changes:
             changes["profile_type"] = ProfileType(changes["profile_type"])
         if "activation" in msg:
-            changes["activation"] = _activation(msg["activation"])
-            if changes["activation"] is None:
+            activation = _activation(msg["activation"])
+            changes["activation"] = activation
+            if activation is None:
                 changes["restore_profile_ids"] = None
+                changes["activation_paused"] = False
+            elif current.activation is not None and _without_ids(
+                activation.to_dict()
+            ) == _without_ids(current.activation.to_dict()):
+                # Saving the profile with the same condition must not make it
+                # look edited: the coordinator would evaluate it from scratch.
+                changes["activation"] = current.activation
         if "release_to" in msg:
             changes["release_to"] = _release_to(
                 config, current.id, msg["release_to"]
@@ -424,6 +442,7 @@ def profile_duplication(profile_id: str, copy_id: str, name: str) -> ConfigMutat
             restore_profile_ids=None,
             release_to=None,
             show_as_day=False,
+            activation_paused=False,
             order=max((item.order for item in config.profiles), default=0) + 1,
             revision=1,
             created_at=now,

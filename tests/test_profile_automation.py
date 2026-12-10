@@ -5,7 +5,11 @@ from types import SimpleNamespace
 from homeassistant import config_entries
 
 from custom_components.schedule_creator.const import DOMAIN
-from custom_components.schedule_creator.profile_activation import wanted_change
+from custom_components.schedule_creator.models import ConditionOperator
+from custom_components.schedule_creator.profile_activation import (
+    is_known,
+    wanted_change,
+)
 
 FLAG = "input_boolean.shabbat"
 HOLIDAY = "input_boolean.ferie"
@@ -304,3 +308,118 @@ async def test_shared_automatic_profile_leaves_the_others(hass, hass_ws_client):
     assert admin.active() == ["Luci", "Normale"]
     await admin.flag("off")
     assert admin.active() == ["Normale"]
+
+
+async def test_unavailable_sensor_leaves_the_profile(hass, hass_ws_client):
+    """The sensor going away and coming back switches nothing."""
+    admin = await _admin(hass, hass_ws_client)
+    normale = await admin.profile("Normale")
+    await admin.switch_on(normale)
+    await admin.profile("Shabbat", activation=_condition(), release_to=normale)
+    await admin.flag("on")
+    assert admin.active() == ["Shabbat"]
+    revision = admin.config.revision
+    for state in ("unavailable", "unknown", "on"):
+        await admin.flag(state)
+        assert admin.active() == ["Shabbat"]
+    hass.states.async_remove(FLAG)
+    await hass.async_block_till_done()
+    await admin.flag("on")
+    assert admin.config.revision == revision
+    await admin.flag("unavailable")
+    await admin.flag("off")  # ended meanwhile
+    assert admin.active() == ["Normale"]
+
+
+async def test_restart_with_an_unavailable_sensor(hass, hass_ws_client):
+    """After a reload the profile waits for the sensor."""
+    admin = await _admin(hass, hass_ws_client)
+    normale = await admin.profile("Normale")
+    await admin.switch_on(normale)
+    await admin.profile("Shabbat", activation=_condition(), release_to=normale)
+    await admin.flag("on")
+    hass.states.async_set(FLAG, "unavailable")
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert admin.active() == ["Shabbat"]
+    await admin.flag("off")
+    assert admin.active() == ["Normale"]
+
+
+async def test_paused_activation_waits_for_the_user(hass, hass_ws_client):
+    """Restored and imported profiles do nothing until resumed."""
+    admin = await _admin(hass, hass_ws_client)
+    normale = await admin.profile("Normale")
+    shabbat = await admin.profile(
+        "Shabbat", activation=_condition(), release_to=normale
+    )
+    await admin.flag("on")
+    assert admin.active() == ["Shabbat"]
+    await admin.client.send_json_auto_id({"type": "schedule_creator/backup/export"})
+    backup = (await admin.client.receive_json(timeout=5))["result"]
+    await admin.request({"type": "schedule_creator/backup/import", "backup": backup})
+    assert admin.active() == []
+    restored = next(item for item in admin.config.profiles if item.id == shabbat)
+    assert restored.activation_paused is True
+    await admin.flag("off")
+    await admin.flag("on")
+    assert admin.active() == []
+    await admin.switch_on(normale)
+    await admin.request(
+        {
+            "type": "schedule_creator/profile/update",
+            "profile_id": shabbat,
+            "activation_paused": False,
+        }
+    )
+    assert admin.active() == ["Shabbat"]
+    await admin.request(
+        {
+            "type": "schedule_creator/profile/update",
+            "profile_id": shabbat,
+            "activation_paused": True,
+        }
+    )
+    await admin.flag("off")
+    assert admin.active() == ["Shabbat"]
+
+
+async def test_saving_the_same_condition_changes_nothing(hass, hass_ws_client):
+    """Renaming during Shabbat does not undo a profile chosen by hand."""
+    admin = await _admin(hass, hass_ws_client)
+    away = await admin.profile("Away")
+    shabbat = await admin.profile("Shabbat", activation=_condition())
+    await admin.flag("on")
+    await admin.switch_on(away)
+    await admin.request(
+        {
+            "type": "schedule_creator/profile/update",
+            "profile_id": shabbat,
+            "name": "Shabbat / Yom Tov",
+            "activation": _condition(),
+        }
+    )
+    assert admin.active() == ["Away"]
+
+
+def test_result_known_despite_an_unavailable_entity():
+    """Only a result that depends on the missing entity is unknown."""
+
+    def leaf(item, operator=ConditionOperator.STATE_EQUALS):
+        return SimpleNamespace(id=item, entity_id=item, operator=operator, children=())
+
+    def group(operator):
+        return SimpleNamespace(
+            id="g", entity_id=None, operator=operator, children=(leaf("a"), leaf("b"))
+        )
+
+    missing = {"a": None, "b": "on"}
+    both = group(ConditionOperator.AND)
+    either = group(ConditionOperator.OR)
+    assert is_known(both, missing, {"a": False, "b": False})
+    assert not is_known(both, missing, {"a": False, "b": True})
+    assert is_known(either, missing, {"a": False, "b": True})
+    assert not is_known(either, missing, {"a": False, "b": False})
+    assert not is_known(leaf("a"), missing, {"a": False})
+    assert is_known(leaf("a", ConditionOperator.AVAILABLE), missing, {"a": False})

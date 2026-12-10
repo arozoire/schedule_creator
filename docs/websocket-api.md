@@ -204,7 +204,8 @@ an edit: on if true, off if false only when the condition had switched it on).
 
 `profile_type` is `exclusive` or `shared`. Editable fields are `name`,
 `profile_type`, `icon`, `color`, `order`, `activation`, `release_to` and `show_as_day`
-(boolean, display only). IDs, record revisions and timestamps
+(boolean, display only), and on update `activation_paused` (boolean: the
+condition is ignored; set by imports and restores). IDs, record revisions and timestamps
 are server-owned. New profiles start inactive. Every successful command advances
 the configuration revision once; create starts the profile revision at 1, while
 update and active-state changes advance affected profile revisions.

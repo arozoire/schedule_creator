@@ -30,8 +30,8 @@ Describe your schedules in plain words – or paste your existing automations an
 `schedule.*` helpers – into ChatGPT, Claude or Gemini with
 [this prompt](docs/ai-assistant.md#prompt-to-copy). It writes a Schedule Creator
 import file that you load from **Maintenance → Import schedules**: preview
-first, added in new profiles that stay inactive until you switch them on (or
-their own activation condition becomes true). No need to write automations or a
+first, added in new profiles that stay inactive until you switch them on (an
+automatic activation arrives paused). No need to write automations or a
 new integration. Full guide and format: [docs/ai-assistant.md](docs/ai-assistant.md).
 
 ## Common questions

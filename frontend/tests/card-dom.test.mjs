@@ -34,7 +34,7 @@ test('group lists controllable entities and search really hides nonmatches',asyn
  assert.equal(t.root.querySelector('[name="entities"][value="sensor.temperature"]'),null);
  assert.equal(t.root.querySelector('[name="entities"][value="automation.test"]'),null);
  assert.equal(t.root.querySelector('[name="entities"][value="update.test"]'),null);
- assert.equal(t.root.querySelector('.sc-version').textContent,'v0.9.0');
+ assert.equal(t.root.querySelector('.sc-version').textContent,'v0.9.1');
  t.set('entity_search','lampada','input');
  const hidden=t.root.querySelector('[value="switch.outside"]').parentElement;
  assert.equal(hidden.hidden,true);
@@ -103,7 +103,7 @@ test('local action failure exposes phase and stack, keeps draft and permits retr
  const details=t.root.querySelector('.sc-error-details textarea').value;
  assert.match(details,/Fase: lettura azione iniziale/);
  assert.match(details,/Traccia:\nError: Method not implemented/);
- assert.match(details,/Schedule Creator: 0.9.0/);
+ assert.match(details,/Schedule Creator: 0.9.1/);
  assert.match(t.root.querySelector('.sc-error').textContent,/La bozza è conservata/);
  t.root.querySelector('form').dispatchEvent(new t.dom.window.Event('submit',{bubbles:true,cancelable:true}));await tick();
  assert.equal(t.writes.length,1);
@@ -267,7 +267,7 @@ test('name and notification texts are suggested until the user edits them',async
 test('version mismatch explains reload or restart',async()=>{
  const t=setup();try {await tick();
  assert.match(t.root.querySelector('.sc-warning').textContent,/Riavvia Home Assistant/);
- t.card.adapter.state={...structuredClone(t.snapshot),integration_version:'0.9.0'};t.card.render();
+ t.card.adapter.state={...structuredClone(t.snapshot),integration_version:'0.9.1'};t.card.render();
  assert.equal(t.root.querySelector('.sc-warning'),null);
  t.card.adapter.state.integration_version='9.9.0';t.card.render();
  assert.match(t.root.querySelector('.sc-warning').textContent,/Ricarica la pagina/);
@@ -520,5 +520,22 @@ test('the extra-day choice appears with a condition and is saved',async()=>{
  t.click('addCondition');t.set('condition_entity_id','switch.a','input');t.set('show_as_day',true);
  assert.equal(t.root.querySelector('[name="show_as_day"]').checked,true);
  t.submit();await tick();assert.equal(t.writes[0].show_as_day,true);
+ }finally{t.close();}
+});
+test('a paused automatic profile says so and can be resumed',async()=>{
+ const t=setup();try {await tick();withDay(t);
+ const profiles=t.card.adapter.state.config.profiles;profiles[1].activation_paused=true;t.card.selectedProfile='s';t.card.render();
+ const banner=[...t.root.querySelectorAll('.sc-warning')].find((n)=>/in pausa/.test(n.textContent));
+ banner.querySelector('button').click();await tick();
+ assert.equal(t.writes[0].type,'schedule_creator/profile/update');assert.equal(t.writes[0].profile_id,'s');assert.equal(t.writes[0].activation_paused,false);
+ }finally{t.close();}
+});
+test('a slot of the whole day can be saved, another empty one cannot',async()=>{
+ const t=setup();try {await tick();t.click('newSchedule');t.set('name','Tutto il giorno','input');
+ t.set('slot_0_start','08:00');t.set('slot_0_end','08:00');t.submit();await tick();
+ assert.equal(t.writes.length,0);assert.match(t.root.querySelector('dialog .sc-error').textContent,/orari diversi/);
+ t.set('slot_0_start','00:00');t.set('slot_0_end','00:00');t.submit();await tick();
+ assert.equal(t.writes.length,1,t.root.querySelector('.sc-error')?.textContent);
+ assert.deepEqual(t.writes[0].time_slots,[{weekdays:[0,1,2,3,4,5,6],start:'00:00',end:'00:00'}]);
  }finally{t.close();}
 });
