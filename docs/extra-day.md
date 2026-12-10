@@ -99,6 +99,15 @@ Then guide the user:
 
 ## Good to know
 
+- **Public holidays with the Workday sensor.** Normally it is off at weekends
+  too. Use a second Workday sensor with all seven days as workdays, excluding
+  only holidays: then it is off on holidays only.
+- **A calendar** counts as on during any event: use one that has only the special
+  days. Conditions read the state, not the title of the event.
+- **No gaps.** When the day changes, the running slots of the old profile end
+  (with their end action, if any) and the slots of the new one that should be
+  running start. If the new profile has none at that time, the device stays as it
+  is.
 - **More than one kind of day.** Make one profile for each, for example *Erev*
   (the eve sensor is on **and** the Shabbos sensor is off) or *Vacation* (a
   calendar or an `input_boolean`). If another one's condition is still true when

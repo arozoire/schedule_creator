@@ -30,27 +30,33 @@ Describe your schedules in plain words – or paste your existing automations an
 `schedule.*` helpers – into ChatGPT, Claude or Gemini with
 [this prompt](docs/ai-assistant.md#prompt-to-copy). It writes a Schedule Creator
 import file that you load from **Maintenance → Import schedules**: preview
-first, added in a new profile that stays inactive until you switch it on. No need to write automations or a
+first, added in new profiles that stay inactive until you switch them on (or
+their own activation condition becomes true). No need to write automations or a
 new integration. Full guide and format: [docs/ai-assistant.md](docs/ai-assistant.md).
 
 ## Common questions
 
 **How do I make a heating schedule with different times on workdays and at the
-weekend or on holidays?** One schedule per room with the time slots and the
-temperature, plus a condition on your workday sensor
-(`binary_sensor.workday_sensor` is *on*): on weekends and public holidays the
-slot doesn't run. Or use separate slots for Mon–Fri and Sat–Sun.
+weekend or on holidays?** Weekdays and weekends: one schedule per room with
+separate slots for Mon–Fri and Sat–Sun. Holidays: duplicate the profile, change
+the copy to the holiday plan and give it an **Automatic activation** (a
+calendar, a workday sensor, an `input_boolean`): it replaces the everyday
+profile while the condition is true
+([step by step](docs/extra-day.md)). No condition to repeat on every schedule.
 
-**Can other people at home change the times and temperatures easily?** Yes:
-tap a slot in the week, drag the time bar, press + / − on the temperature,
-save – also on a phone. (Editing currently needs an admin user.)
+**Can other people at home change the times and temperatures easily?** If they
+are Home Assistant administrators, yes: tap a slot in the week, drag the time
+bar, press + / − on the temperature, save – also on a phone. Other users can
+only look.
 
 **I have many automations and `schedule.*` helpers. How do I move?** Let an AI
 assistant convert them once with the [recipe](docs/ai-assistant.md), check the
 preview, activate the profile and disable the old automations.
 
-**I use Scheduler / weekly-schedule-card.** Import its backup from the card:
-see [Moving from weekly-schedule-card](#moving-from-weekly-schedule-card).
+**I use weekly-schedule-card.** Import its backup from the card: see
+[Moving from weekly-schedule-card](#moving-from-weekly-schedule-card). Schedules
+made only with Scheduler have no import: let an AI assistant convert them with
+the [recipe](docs/ai-assistant.md).
 
 **Does it keep running without a dashboard, after a restart, across daylight
 saving time?** Yes: the integration runs the schedules in Home Assistant, keeps
@@ -103,7 +109,7 @@ schedules, sensors and services – see
 - **Visual card editors** – every option of every card without YAML.
 - **Import schedules** – load a simple import file (for example written by an
   AI assistant) or a weekly-schedule-card backup, review what each schedule
-  becomes and add it as a new, inactive profile.
+  becomes and add it in new, inactive profiles.
 
 ## Screenshots
 
@@ -163,8 +169,8 @@ backups. Editing requires an administrator; other users get a read-only view.
 inactive profile ("Home (copy)"), to make a holiday or vacation variant.
 
 **Automatic activation** (profile editor): the profile switches on while a
-condition is true, for example `binary_sensor.workday_sensor` is `off`, and off
-when it turns false. Then the profile you choose in "When the condition turns
+condition is true, for example `input_boolean.holidays` is `on`, and off when it
+turns false. Then the profile you choose in "When the condition turns
 false, switch on" comes on (the editor proposes the profile in use; "No
 profile" is a choice too). If another automatic profile still has its condition
 true, that one comes back first: Shabbat during the holidays goes back to the
@@ -355,7 +361,9 @@ Italian: [docs/display-esphome.md](docs/display-esphome.md).
   timer holds the device the same way, then its action is like a manual
   change: a slot running at that moment leaves it, the next slot applies.
   Only schedules of active profiles run.
-- **Conditions** – while a condition is false the end action runs (if any);
+- **Conditions** – they belong to one schedule; for a whole different day use a
+  profile with automatic activation. While a condition is false the end action
+  runs (if any), also at the start of a slot that never ran;
   when it becomes true again the start action is applied. Example for sun
   blinds: lux > 500, hysteresis 100, become true after 10 min, become false after
   15 min, start action *close*, end action *open*.

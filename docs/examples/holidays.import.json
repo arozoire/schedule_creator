@@ -1,0 +1,48 @@
+{
+  "format": "schedule_creator.import",
+  "format_version": 1,
+  "profiles": [
+    {
+      "name": "Everyday",
+      "profile_type": "exclusive",
+      "groups": [
+        {
+          "name": "Living room",
+          "entity_ids": ["climate.living_room"],
+          "schedules": [
+            {
+              "name": "Living room",
+              "time_slots": [
+                {"weekdays": "workdays", "start": "06:30", "end": "08:30"},
+                {"weekdays": "workdays", "start": "17:00", "end": "22:30"},
+                {"weekdays": "weekend", "start": "08:00", "end": "23:00"}
+              ],
+              "start_action": {"action": "apply_state", "data": {"state": "heat", "temperature": 21}},
+              "end_action": {"action": "apply_state", "data": {"state": "heat", "temperature": 17}}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Holidays",
+      "profile_type": "exclusive",
+      "activation": {"operator": "state_equals", "entity_id": "input_boolean.holidays", "value": "on"},
+      "release_to": "Everyday",
+      "groups": [
+        {
+          "name": "Living room",
+          "entity_ids": ["climate.living_room"],
+          "schedules": [
+            {
+              "name": "Living room · holidays",
+              "time_slots": [{"weekdays": "daily", "start": "08:00", "end": "23:00"}],
+              "start_action": {"action": "apply_state", "data": {"state": "heat", "temperature": 21}},
+              "end_action": {"action": "apply_state", "data": {"state": "heat", "temperature": 17}}
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
