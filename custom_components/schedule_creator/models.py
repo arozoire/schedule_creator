@@ -420,6 +420,9 @@ class Profile(VersionedModel):
     # Display only (0.9.0): the cards show this profile as one more day, next
     # to Monday-Sunday, instead of a week.
     show_as_day: bool = False
+    # The condition is kept but ignored (0.9.1): set on imported and restored
+    # profiles, which must not switch themselves on before the user says so.
+    activation_paused: bool = False
 
     def __post_init__(self) -> None:
         VersionedModel.__post_init__(self)
@@ -438,6 +441,7 @@ class Profile(VersionedModel):
         if updated_at < created_at:
             _fail("profile.updated_at", "must not precede created_at")
         _boolean(self.show_as_day, "profile.show_as_day")
+        _boolean(self.activation_paused, "profile.activation_paused")
         if self.activation is not None and not isinstance(
             self.activation, ConditionNode
         ):
@@ -464,8 +468,9 @@ class Profile(VersionedModel):
         for key in ("activation", "restore_profile_ids", "release_to"):
             if payload[key] is None:
                 payload.pop(key)
-        if not self.show_as_day:
-            payload.pop("show_as_day")
+        for key in ("show_as_day", "activation_paused"):
+            if not payload[key]:
+                payload.pop(key)
         return payload
 
     @classmethod
@@ -477,7 +482,13 @@ class Profile(VersionedModel):
             cls,
             "profile",
             optional=frozenset(
-                {"activation", "restore_profile_ids", "release_to", "show_as_day"}
+                {
+                    "activation",
+                    "restore_profile_ids",
+                    "release_to",
+                    "show_as_day",
+                    "activation_paused",
+                }
             ),
         )
         activation = item.get("activation")
@@ -506,6 +517,9 @@ class Profile(VersionedModel):
             ),
             release_to=_optional_string(item.get("release_to"), "profile.release_to"),
             show_as_day=_boolean(item.get("show_as_day", False), "profile.show_as_day"),
+            activation_paused=_boolean(
+                item.get("activation_paused", False), "profile.activation_paused"
+            ),
         )
 
 

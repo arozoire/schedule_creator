@@ -4,14 +4,16 @@ A profile with ``activation`` switches on when the condition turns true and
 off when it turns false; then the profile chosen in ``release_to`` comes on
 (see ``profile_auto_activation``).
 Only changes of the condition act: a profile switched by hand stays as it is
-until the condition changes again. Evaluation memory (durations, hysteresis)
+until the condition changes again. While an entity is unavailable and the
+result depends on it the profile stays as it is. A paused activation is
+ignored. Evaluation memory (durations, hysteresis)
 lives in memory only, like the schedule conditions.
 """
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -25,7 +27,7 @@ from homeassistant.helpers.event import (
 from .condition_runtime import condition_entity_ids
 from .conditions import ConditionEvaluation, evaluate_condition
 from .const import EVENT_CONFIG_UPDATED
-from .models import ConditionNode, IntegrationConfig, Profile
+from .models import ConditionNode, ConditionOperator, IntegrationConfig, Profile
 from .mutation_api import MutationClientError, async_commit_config
 from .profile_api import profile_auto_activation
 
@@ -52,6 +54,30 @@ def _states(hass: HomeAssistant, condition: ConditionNode) -> dict[str, str | No
             else state.state
         )
     return values
+
+
+def is_known(
+    node: ConditionNode,
+    states: Mapping[str, str | None],
+    results: Mapping[str, bool],
+) -> bool:
+    """Whether the result does not depend on an unavailable entity."""
+
+    def value(item: ConditionNode) -> bool | None:
+        if item.operator in {ConditionOperator.AND, ConditionOperator.OR}:
+            decisive = item.operator is ConditionOperator.OR
+            children = [value(child) for child in item.children]
+            if decisive in children:
+                return decisive
+            return None if None in children else not decisive
+        if (
+            item.operator is not ConditionOperator.AVAILABLE
+            and states.get(item.entity_id or "") is None
+        ):
+            return None
+        return results[item.id]
+
+    return value(node) is not None
 
 
 def wanted_change(profile: Profile, result: bool, previous: bool | None) -> bool | None:
@@ -139,7 +165,7 @@ class ProfileActivationCoordinator:
         profiles = {
             profile.id: profile
             for profile in config.profiles
-            if profile.activation is not None
+            if profile.activation is not None and not profile.activation_paused
         }
         for profile_id in set(self._results) | set(self._conditions):
             profile = profiles.get(profile_id)
@@ -154,12 +180,16 @@ class ProfileActivationCoordinator:
         changes: list[tuple[str, bool]] = []
         for profile in profiles.values():
             assert profile.activation is not None
+            states = _states(self._hass, profile.activation)
             evaluation = evaluate_condition(
-                profile.activation,
-                _states(self._hass, profile.activation),
-                now,
-                self._evaluations.get(profile.id),
+                profile.activation, states, now, self._evaluations.get(profile.id)
             )
+            if not is_known(
+                profile.activation,
+                states,
+                {node.node_id: node.result for node in evaluation.nodes},
+            ):
+                continue  # a sensor is unavailable: leave the profile as it is
             wanted = wanted_change(
                 profile, evaluation.result, self._results.get(profile.id)
             )

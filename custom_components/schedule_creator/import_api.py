@@ -136,7 +136,11 @@ def merged_config(
             activation = (
                 None
                 if item.get("activation") is None
-                else {"activation": _condition(item["activation"])}
+                else {
+                    "activation": _condition(item["activation"]),
+                    # An import never sends commands: the user resumes it.
+                    "activation_paused": True,
+                }
             )
         except ValueError as err:
             raise MutationClientError(

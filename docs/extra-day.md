@@ -87,13 +87,13 @@ Write one JSON file, following
 Then guide the user:
 
 1. Keep the backup file: it can put everything back (**Restore backup**).
-2. Do this while the special day is **not** in effect: a profile whose
-   condition is true switches itself on as soon as it is imported.
-3. **Maintenance → Import schedules**, choose the file, read the preview, confirm.
+2. **Maintenance → Import schedules**, choose the file, read the preview, confirm.
    If there is an error, the card says which line: correct the file.
-4. Check the new profiles in the card. Until now the old profile still runs.
-5. Select the new everyday profile and **Activate profile**. If the old profile
+3. Check the new profiles in the card. Until now the old profile still runs.
+4. Select the new everyday profile and **Activate profile**. If the old profile
    is still active, deactivate it.
+5. Select the special profile and press **Resume**: imported automatic
+   activations arrive paused (since 0.9.1).
 6. When everything works, delete the old profile's schedules and groups, then
    the old profile.
 
@@ -127,6 +127,6 @@ Then guide the user:
 | --- | --- |
 | No "Show as an extra day" choice | The profile has no activation condition yet, or the version is older than 0.9.0 (restart Home Assistant and reload the page after the update) |
 | The extra column does not appear | The special profile has no schedule for the devices of the group on screen; select another group |
-| The special profile does not switch on | In **Developer tools → States**, the entity must have exactly the value in the condition; the profile reacts when it changes |
+| The special profile does not switch on | If the profile says that its automatic activation is paused, press **Resume**. In **Developer tools → States**, the entity must have exactly the value in the condition; the profile reacts when it changes |
 | Normal schedules also run on the special day | Both profiles must be **Exclusive** |
 | No profile is active after the special day | Choose the everyday profile in **When the condition turns false, switch on** |

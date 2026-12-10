@@ -66,3 +66,21 @@ test('an invalid import file shows where it is wrong', async () => {
     assert.match(card.shadowRoot.textContent, /Il file di import non è valido: profiles\[0\]\.groups\[0\]\.schedules\[0\]\.time_slots\[0\]\.start/);
   } finally { card.remove(); dom.window.close(); }
 });
+
+test('the preview shows the automatic activation and its missing sensor', async () => {
+  const answer = plain(completed);
+  Object.assign(answer.profiles[0], {activation: {operator: 'state_equals', entity_id: 'binary_sensor.invented', value: 'on'}, release_to: 'Everyday'});
+  const {dom, card} = setup(() => Promise.resolve(answer));
+  await tick();
+  try {
+    card.shadowRoot.querySelector('[data-command="newRestore"]').click();
+    await card.readBackupFile({files: [{name: 'x.json', text: async () => JSON.stringify(example)}]});
+    const root = card.shadowRoot.querySelector('dialog');
+    assert.match(root.textContent, /Attivazione automatica: se binary_sensor\.invented = on → poi torna «Everyday»/);
+    assert.match(root.textContent, /Arriva in pausa/);
+    assert.match(root.querySelector('.sc-error').textContent, /binary_sensor\.invented/);
+    delete answer.profiles[0].release_to;
+    await card.readBackupFile({files: [{name: 'x.json', text: async () => JSON.stringify(example)}]});
+    assert.match(card.shadowRoot.querySelector('dialog').textContent, /poi nessun profilo/);
+  } finally { card.remove(); dom.window.close(); }
+});

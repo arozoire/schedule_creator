@@ -28,8 +28,8 @@ in one step. No code, no new integration to build.
 4. In the card: **Maintenance → Import schedules** → choose the file. Home
    Assistant checks it and shows a preview. The schedules are **added** in new
    profiles that stay **inactive**, so nothing runs yet and your existing
-   schedules are not changed. One exception: a profile with an `activation`
-   condition switches itself on as soon as that condition is true.
+   schedules are not changed. The `activation` of a profile arrives **paused**:
+   press **Resume** in that profile after checking it.
 5. Check the schedules in the card, activate the profile, and disable the
    automations you replaced. An **exclusive** profile (the default) switches
    your other exclusive profiles **off**: if the file only adds something next
@@ -136,7 +136,7 @@ delete what is already there.
   with opposite conditions, leave the end action out.
 - It compares the **state** of the entity, not its attributes or the title of a
   calendar event. The state is text: write `"on"`, not `true`.
-- An unavailable or unknown entity makes it false (also `state_not_equals`).
+- On a schedule, an unavailable or unknown entity makes it false (also `state_not_equals`).
 
 ## Days that are different: profiles that switch themselves
 
@@ -162,6 +162,8 @@ Watch out for:
   holidays.
 - **Calendar**: it is `on` during *any* event; use a calendar that has only the
   special days.
+- **Unavailable sensor**: while the result depends on an unavailable entity the
+  profile stays as it is.
 - **Gaps**: when a profile switches off, its running slots end (with their end
   action, if any). If the new profile has no slot at that time, the device stays
   like that: cover the whole day, for example with a night slot.
@@ -208,9 +210,8 @@ Keep every other condition, the groups, devices, times and actions as they are.
 Schedules without that condition go in both profiles. Answer with the JSON only.
 ```
 
-Import the file while it is **not** the special day (otherwise the special
-profile switches itself on at once), check the new profiles in the card, switch the everyday profile on, then switch off or delete the old profile. The
-special profile switches itself from then on.
+Import the file, check the new profiles in the card, switch the everyday profile on, then switch off or delete the old profile. Press **Resume** in the special
+profile: from then on it switches itself.
 
 ## Examples of requests
 

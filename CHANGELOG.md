@@ -2,6 +2,21 @@
 
 After each update restart Home Assistant and reload the dashboard.
 
+## 0.9.1
+
+- **A sensor that goes unavailable no longer switches a profile**: while an
+  entity of the activation condition is unavailable, for example at start-up,
+  the profile stays as it is (it used to switch off, and back on later).
+- **Imported and restored profiles wait for you**: their automatic activation
+  arrives paused and is resumed from the profile. Before, such a profile could
+  switch itself on, and the others off, right after the import. It can also be
+  paused by hand (Manage profiles and groups).
+- The import preview shows the automatic activation of each profile and tells
+  when its entity does not exist.
+- A slot of the whole day (00:00–00:00) can be saved in the card.
+- Saving a profile without changing its condition no longer switches it on
+  again after another one was chosen by hand.
+
 ## 0.9.0
 
 - **A profile as an extra day** (#89, thanks @mbrevda): in the editor of a

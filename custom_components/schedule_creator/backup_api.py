@@ -48,12 +48,21 @@ def build_backup(config: IntegrationConfig, integration_version: str) -> dict[st
     }
 
 
+def _restored_profile(item: dict[str, Any]) -> dict[str, Any]:
+    profile = {**item, "active": False}
+    profile.pop("restore_profile_ids", None)
+    if profile.get("activation") is not None:
+        profile["activation_paused"] = True
+    return profile
+
+
 def restored_config(
     current: IntegrationConfig, backup: object, now: datetime
 ) -> IntegrationConfig:
     """Validate a backup completely before replacing the current configuration.
 
-    Profiles are restored inactive so that an import never sends commands.
+    Profiles are restored inactive, and their automatic activation paused, so
+    that a restore never sends commands.
     """
 
     if (
@@ -80,7 +89,7 @@ def restored_config(
         {
             "schema_version": MODEL_SCHEMA_VERSION,
             "revision": current.revision + 1,
-            "profiles": [{**item, "active": False} for item in profiles],
+            "profiles": [_restored_profile(item) for item in profiles],
             "active_profile_ids": [],
             "groups": source.get("groups"),
             "schedules": source.get("schedules"),
