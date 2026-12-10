@@ -169,7 +169,9 @@ false, switch on" comes on (the editor proposes the profile in use; "No
 profile" is a choice too). If another automatic profile still has its condition
 true, that one comes back first: Shabbat during the holidays goes back to the
 holidays. Switching profiles by hand still works: the condition only acts when
-it changes. A slot that should be running starts at once when its profile
+it changes. With **Show as an extra day, next to Mon–Sun** (off by default) the
+main card shows that profile as one more day of the week, such as "Holiday",
+instead of a separate week. A slot that should be running starts at once when its profile
 switches on.
 
 The two icons at the right of the profile line switch the week between

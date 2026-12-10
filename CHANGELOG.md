@@ -2,6 +2,16 @@
 
 After each update restart Home Assistant and reload the dashboard.
 
+## 0.9.0
+
+- **A profile as an extra day** (#89, thanks @mbrevda): in the editor of a
+  profile with an activation condition, "Show as an extra day, next to Mon–Sun"
+  makes it one more day of the week on the main card ("Shabbos", "Holiday",
+  ...) in the views of the other profiles that drive the same devices, and a
+  single day to fill in, whatever the weekday, in its own. Off by default:
+  nothing changes until it is chosen, and only the view changes. Also
+  `show_as_day` in the import file.
+
 ## 0.8.0
 
 - **Duplicate profile** (Manage profiles and groups): copies the profile with

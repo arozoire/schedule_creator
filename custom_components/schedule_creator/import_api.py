@@ -39,6 +39,7 @@ _PROFILE_FIELDS = {
     "groups",
     "activation",
     "release_to",
+    "show_as_day",
 }
 _SCHEDULE_FIELDS = {
     "name",
@@ -155,6 +156,7 @@ def merged_config(
                 "created_at": stamp,
                 "updated_at": stamp,
                 **(activation or {}),
+                "show_as_day": item.get("show_as_day", False),
             }
         )
         profiles.append(profile)

@@ -2,6 +2,10 @@
 // Keep placeholders such as {time} identical in every language.
 export const STRINGS = {
   en: {
+    "Mostra come giorno in più, accanto a Lun–Dom": "Show as an extra day, next to Mon–Sun",
+    "Nella settimana questo profilo appare una volta sola, come un giorno a parte, invece di ripetersi da lunedì a domenica. Cambia solo la vista.": "In the week this profile appears once, as a day of its own, instead of repeating from Monday to Sunday. Only the view changes.",
+    "Vale ogni volta che il profilo «{name}» è attivo, in qualunque giorno.": "Applies whenever the profile “{name}” is active, on any weekday.",
+    "Solo in certi giorni": "Only on some weekdays",
     "Il profilo si attiva quando la condizione diventa vera. Quando torna falsa si spegne e si attiva il profilo scelto qui sotto (prima, se c’è, un altro profilo automatico con la condizione ancora vera).": "The profile switches on when the condition turns true. When it turns false it switches off and the profile chosen below comes on (first, if any, another automatic profile whose condition is still true).",
     "Quando la condizione torna falsa attiva": "When the condition turns false, switch on",
     "Il profilo di prima": "The profile it replaced",
@@ -544,6 +548,10 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "The switch in the card changes it on this browser.",
   },
   fr: {
+    "Mostra come giorno in più, accanto a Lun–Dom": "Afficher comme un jour en plus, à côté de lun.–dim.",
+    "Nella settimana questo profilo appare una volta sola, come un giorno a parte, invece di ripetersi da lunedì a domenica. Cambia solo la vista.": "Dans la semaine, ce profil apparaît une seule fois, comme un jour à part, au lieu de se répéter du lundi au dimanche. Seul l’affichage change.",
+    "Vale ogni volta che il profilo «{name}» è attivo, in qualunque giorno.": "S’applique chaque fois que le profil « {name} » est actif, quel que soit le jour.",
+    "Solo in certi giorni": "Seulement certains jours",
     "Il profilo si attiva quando la condizione diventa vera. Quando torna falsa si spegne e si attiva il profilo scelto qui sotto (prima, se c’è, un altro profilo automatico con la condizione ancora vera).": "Le profil s’active quand la condition devient vraie. Quand elle redevient fausse, il se désactive et le profil choisi ci-dessous s’active (d’abord, s’il y en a un, un autre profil automatique dont la condition est encore vraie).",
     "Quando la condizione torna falsa attiva": "Quand la condition redevient fausse, activer",
     "Il profilo di prima": "Le profil qu’il avait remplacé",
@@ -1086,6 +1094,10 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Le sélecteur de la carte la change sur ce navigateur.",
   },
   de: {
+    "Mostra come giorno in più, accanto a Lun–Dom": "Als zusätzlichen Tag neben Mo–So anzeigen",
+    "Nella settimana questo profilo appare una volta sola, come un giorno a parte, invece di ripetersi da lunedì a domenica. Cambia solo la vista.": "In der Woche erscheint dieses Profil einmal, als eigener Tag, statt sich von Montag bis Sonntag zu wiederholen. Nur die Ansicht ändert sich.",
+    "Vale ogni volta che il profilo «{name}» è attivo, in qualunque giorno.": "Gilt immer, wenn das Profil „{name}“ aktiv ist, an jedem Wochentag.",
+    "Solo in certi giorni": "Nur an bestimmten Tagen",
     "Il profilo si attiva quando la condizione diventa vera. Quando torna falsa si spegne e si attiva il profilo scelto qui sotto (prima, se c’è, un altro profilo automatico con la condizione ancora vera).": "Das Profil wird aktiv, wenn die Bedingung wahr wird. Wird sie wieder falsch, wird es inaktiv und das unten gewählte Profil aktiv (vorher, falls vorhanden, ein anderes automatisches Profil, dessen Bedingung noch wahr ist).",
     "Quando la condizione torna falsa attiva": "Wenn die Bedingung wieder falsch wird, aktivieren",
     "Il profilo di prima": "Das ersetzte Profil",
@@ -1628,6 +1640,10 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Der Schalter in der Karte ändert sie in diesem Browser.",
   },
   es: {
+    "Mostra come giorno in più, accanto a Lun–Dom": "Mostrar como un día más, junto a lun–dom",
+    "Nella settimana questo profilo appare una volta sola, come un giorno a parte, invece di ripetersi da lunedì a domenica. Cambia solo la vista.": "En la semana este perfil aparece una sola vez, como un día aparte, en lugar de repetirse de lunes a domingo. Solo cambia la vista.",
+    "Vale ogni volta che il profilo «{name}» è attivo, in qualunque giorno.": "Se aplica siempre que el perfil «{name}» está activo, cualquier día.",
+    "Solo in certi giorni": "Solo algunos días",
     "Il profilo si attiva quando la condizione diventa vera. Quando torna falsa si spegne e si attiva il profilo scelto qui sotto (prima, se c’è, un altro profilo automatico con la condizione ancora vera).": "El perfil se activa cuando la condición se vuelve verdadera. Cuando vuelve a ser falsa se desactiva y se activa el perfil elegido abajo (antes, si existe, otro perfil automático cuya condición sigue siendo verdadera).",
     "Quando la condizione torna falsa attiva": "Cuando la condición vuelva a ser falsa, activar",
     "Il profilo di prima": "El perfil que había sustituido",

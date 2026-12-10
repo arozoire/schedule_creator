@@ -60,14 +60,18 @@ function timebar(i, slot, others, snap) {
   return `<div class="sc-timebar" data-timebar="${i}" data-magnets="${magnets.join(',')}" data-snap="${snap}">${blocks.map((b) => `<div class="sc-tb-bg" title="${escS(`${b.name} ${toTime(b.from)}–${toTime(b.to)}`)}" style="left:${pct(b.from)};width:${pct(b.to - b.from)};--block-color:${b.color}"></div>`).join('')}${magnets.map((m) => `<div class="sc-tb-magnet" data-min="${m}" style="left:${pct(m)}"></div>`).join('')}${edit}</div><div class="sc-tb-ticks" aria-hidden="true">${[0, 6, 12, 18, 24].map((h) => `<span>${String(h).padStart(2, '0')}:00</span>`).join('')}</div><p>${overnight ? t('Fascia a cavallo della mezzanotte: modifica gli orari nei campi qui sotto.') : blocks.length ? t('Trascina la fascia o le maniglie: si aggancia agli inizi/fini degli altri schedule (magnete).') : t('Trascina la fascia o le maniglie per cambiare gli orari.')}</p>`;
 }
 
-export function slotsForm(slots, {others = [], snap = 15} = {}) {
+export function slotsForm(slots, {others = [], snap = 15, dayProfile = null} = {}) {
   const snapRow = `<div class="sc-snap" role="group" aria-label="${t('Passo di aggancio')}"><span>${t('Passo')}</span>${SNAP_OPTIONS.map((s) => `<button type="button" class="sc-pill${s === snap ? ' is-selected' : ''}" data-command="setSnap" data-id="${s}" aria-pressed="${s === snap}">${s} min</button>`).join('')}</div>`;
   return snapRow + slots.map((slot, i) => {
     const key = slot.weekdays.join('');
     const shortcuts = [['all', t('Tutti')], ['workdays', t('Feriali')], ['weekend', t('Weekend')]].map(([id, label]) => `<button type="button" class="sc-pill${DAY_SHORTCUTS[id].join('') === key ? ' is-selected' : ''}" data-command="slotDays" data-id="${i}:${id}">${label}</button>`).join('');
     const days = DAY_LABELS.map((d, day) => `<label class="sc-day-chip"><input type="checkbox" name="slot_${i}_days" value="${day}" ${slot.weekdays.includes(day) ? 'checked' : ''}><span>${t(d)}</span></label>`).join('');
+    // In a profile shown as one day the weekdays do not matter: out of the way.
+    const when = `<div class="sc-shortcuts">${shortcuts}</div><div class="sc-days">${days}</div>`;
+    const whole = slot.weekdays.length === 7;
+    const whenDay = `${whole ? `<p class="sc-meta">${t('Vale ogni volta che il profilo «{name}» è attivo, in qualunque giorno.', {name: escS(dayProfile)})}</p>` : ''}<details class="sc-only-days" data-section="only-days-${i}"><summary>${t('Solo in certi giorni')}${whole ? '' : `: ${slot.weekdays.map((d) => t(DAY_LABELS[d])).join(', ')}`}</summary>${when}</details>`;
     const siblings = slots.filter((_, j) => j !== i).map((s) => ({...s, name: t('Altra fascia di questo schedule'), color: '#8a96a3'}));
-    return `<fieldset data-slot="${i}"><legend>${t('Fascia {n}', {n: i + 1})}</legend>${timebar(i, slot, [...others, ...siblings], snap)}<div class="sc-time-row">${boundaryField(i, 'start', t('Inizio'), slot)}${boundaryField(i, 'end', t('Fine'), slot)}</div><div class="sc-shortcuts">${shortcuts}</div><div class="sc-days">${days}</div>${slots.length > 1 ? `<button type="button" data-command="removeSlot" data-id="${i}">${t('Rimuovi fascia')}</button>` : ''}</fieldset>`;
+    return `<fieldset data-slot="${i}"><legend>${t('Fascia {n}', {n: i + 1})}</legend>${timebar(i, slot, [...others, ...siblings], snap)}<div class="sc-time-row">${boundaryField(i, 'start', t('Inizio'), slot)}${boundaryField(i, 'end', t('Fine'), slot)}</div>${dayProfile ? whenDay : when}${slots.length > 1 ? `<button type="button" data-command="removeSlot" data-id="${i}">${t('Rimuovi fascia')}</button>` : ''}</fieldset>`;
   }).join('') + `<button type="button" data-command="addSlot">＋ ${t('Fascia successiva')}</button>`;
 }
 

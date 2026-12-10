@@ -186,11 +186,13 @@ def test_profile_activation_is_imported() -> None:
         "entity_id": "binary_sensor.workday_sensor",
         "value": "off",
     }
+    document["profiles"][0]["show_as_day"] = True
     config, _ = imported_file_config(IntegrationConfig.from_dict(EMPTY), document, NOW)
     activation = config.profiles[0].activation
     assert activation is not None
     assert activation.entity_id == "binary_sensor.workday_sensor"
     assert activation.value == "off"
+    assert config.profiles[0].show_as_day is True
     assert config.profiles[0].active is False
 
 

@@ -557,7 +557,7 @@ details[open] > summary {
 }
 .sc-timeline-head, .sc-timeline-grid {
   display: grid;
-  grid-template-columns: 38px repeat(7,minmax(0,1fr));
+  grid-template-columns: 38px repeat(var(--sc-days,7),minmax(0,1fr));
   gap: 4px;
 }
 .sc-timeline-head { margin-bottom: 10px; text-align: center; font-size: .74rem; color: var(--sc-muted); }
@@ -809,6 +809,10 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .sc-segmented { padding: 3px; border-radius: 12px; }
 .sc-segmented .profile-chip { min-height: 30px; padding: 4px 10px; font-size: .82rem; }
 .sc-day-track { cursor: copy; }
+.sc-day-track:not([data-day]) { cursor: default; }
+.sc-timeline-head .is-extra { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--primary-text-color, #202a35); }
+.sc-day-track.is-extra { border: 1px dashed var(--sc-border); box-sizing: border-box; }
+.sc-only-days { margin: 0; }
 .sc-time-block { cursor: pointer; }
 button.sc-empty { display: block; width: 100%; font: inherit; cursor: pointer; }
 button.sc-empty:hover { border-color: var(--sc-accent); }

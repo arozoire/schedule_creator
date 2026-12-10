@@ -34,7 +34,7 @@ test('group lists controllable entities and search really hides nonmatches',asyn
  assert.equal(t.root.querySelector('[name="entities"][value="sensor.temperature"]'),null);
  assert.equal(t.root.querySelector('[name="entities"][value="automation.test"]'),null);
  assert.equal(t.root.querySelector('[name="entities"][value="update.test"]'),null);
- assert.equal(t.root.querySelector('.sc-version').textContent,'v0.8.0');
+ assert.equal(t.root.querySelector('.sc-version').textContent,'v0.9.0');
  t.set('entity_search','lampada','input');
  const hidden=t.root.querySelector('[value="switch.outside"]').parentElement;
  assert.equal(hidden.hidden,true);
@@ -103,7 +103,7 @@ test('local action failure exposes phase and stack, keeps draft and permits retr
  const details=t.root.querySelector('.sc-error-details textarea').value;
  assert.match(details,/Fase: lettura azione iniziale/);
  assert.match(details,/Traccia:\nError: Method not implemented/);
- assert.match(details,/Schedule Creator: 0.8.0/);
+ assert.match(details,/Schedule Creator: 0.9.0/);
  assert.match(t.root.querySelector('.sc-error').textContent,/La bozza è conservata/);
  t.root.querySelector('form').dispatchEvent(new t.dom.window.Event('submit',{bubbles:true,cancelable:true}));await tick();
  assert.equal(t.writes.length,1);
@@ -267,7 +267,7 @@ test('name and notification texts are suggested until the user edits them',async
 test('version mismatch explains reload or restart',async()=>{
  const t=setup();try {await tick();
  assert.match(t.root.querySelector('.sc-warning').textContent,/Riavvia Home Assistant/);
- t.card.adapter.state={...structuredClone(t.snapshot),integration_version:'0.8.0'};t.card.render();
+ t.card.adapter.state={...structuredClone(t.snapshot),integration_version:'0.9.0'};t.card.render();
  assert.equal(t.root.querySelector('.sc-warning'),null);
  t.card.adapter.state.integration_version='9.9.0';t.card.render();
  assert.match(t.root.querySelector('.sc-warning').textContent,/Ricarica la pagina/);
@@ -480,5 +480,45 @@ test('profile editor offers what comes on after the condition',async()=>{
  t.click('addCondition');t.set('condition_entity_id','switch.a','input');
  t.set('release_to','');t.submit();await tick();
  assert.equal(t.writes[0].release_to,null);
+ }finally{t.close();}
+});
+function withDay(t,{show=true,active=false}={}) {
+ const slot=(start,end)=>({weekdays:[0,1,2,3,4,5,6],start,end});
+ const schedule=(id,profile_id,group_id,name,slots)=>({id,profile_id,group_id,name,enabled:true,target_entity_ids:['switch.a'],time_slots:slots,start_action:{domain:'switch',action:'turn_on',data:{}},end_action:null,condition:null});
+ t.card.adapter.state={...structuredClone(t.snapshot),config:{profiles:[{id:'p',name:'Home',order:0,active:!active,profile_type:'exclusive'},{id:'s',name:'<Shabbos>',order:1,active,profile_type:'exclusive',activation:{operator:'state_equals',entity_id:'switch.a',value:'on',lower:null,upper:null,children:[],minimum_duration_seconds:null,hysteresis:null},release_to:'p',...(show?{show_as_day:true}:{})}],groups:[{id:'g',profile_id:'p',name:'Room',entity_ids:['switch.a']},{id:'gs',profile_id:'s',name:'Room',entity_ids:['switch.a']}],schedules:[schedule('h','p','g','Normale',[slot('08:00','09:00')]),schedule('x','s','gs','Festa',[slot('22:00','06:00')])]}};
+ t.card.render();
+}
+const heads=(t)=>[...t.root.querySelectorAll('.sc-timeline-head strong')].map((n)=>n.textContent.replace(/ · .*/,''));
+test('an automatic profile stays a plain profile until shown as a day',async()=>{
+ const t=setup();try {await tick();withDay(t,{show:false});
+ assert.equal(heads(t).length,7);assert.equal(t.root.querySelector('.is-extra'),null);
+ t.root.querySelector('[data-profile="s"]').click();assert.equal(heads(t).length,7);
+ t.click('newSchedule');assert.equal(t.root.querySelector('.sc-only-days'),null);
+ }finally{t.close();}
+});
+test('a profile shown as a day is one column after Sunday, and alone in its own view',async()=>{
+ const t=setup();try {await tick();withDay(t);
+ assert.deepEqual(heads(t),['Lun','Mar','Mer','Gio','Ven','Sab','Dom','<Shabbos>']);
+ const extra=t.root.querySelector('.sc-day-track.is-extra');
+ assert.equal(extra.dataset.day,undefined);assert.ok(!extra.classList.contains('is-today'));
+ assert.deepEqual([...extra.querySelectorAll('small')].map((n)=>n.textContent),['00:00–06:00','22:00–24:00']);
+ withDay(t,{active:true});assert.ok(t.root.querySelector('.sc-day-track.is-extra').classList.contains('is-today'));
+ t.click('setLayout');t.root.querySelector('[data-command="setLayout"][data-id="rows"]').click();
+ assert.equal(t.root.querySelectorAll('.wr-row').length,8);assert.match(t.root.querySelector('.wr-row.is-extra .wr-day').textContent,/^<Shabbos>/);
+ t.root.querySelector('[data-profile="s"]').click();
+ assert.equal(t.root.querySelectorAll('.wr-row').length,1);
+ t.root.querySelector('[data-command="setLayout"][data-id="columns"]').click();
+ assert.deepEqual(heads(t),['<Shabbos>']);assert.equal(t.root.querySelector('.sc-day-track').dataset.day,'all');
+ t.root.querySelector('.sc-day-track').dispatchEvent(new t.dom.window.MouseEvent('click',{bubbles:true,clientY:0}));
+ assert.match(t.root.querySelector('[data-slot]').textContent,/Vale ogni volta che il profilo «<Shabbos>» è attivo/);
+ assert.equal(t.root.querySelectorAll('[name="slot_0_days"]:checked').length,7);
+ }finally{t.close();}
+});
+test('the extra-day choice appears with a condition and is saved',async()=>{
+ const t=setup();try {await tick();t.click('editProfile');
+ assert.equal(t.root.querySelector('[name="show_as_day"]'),null);
+ t.click('addCondition');t.set('condition_entity_id','switch.a','input');t.set('show_as_day',true);
+ assert.equal(t.root.querySelector('[name="show_as_day"]').checked,true);
+ t.submit();await tick();assert.equal(t.writes[0].show_as_day,true);
  }finally{t.close();}
 });
