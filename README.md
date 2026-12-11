@@ -2,7 +2,7 @@
 
 <img src="custom_components/schedule_creator/brand/icon.png" alt="" width="96" align="right">
 
-[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=arozoire&repository=schedule_creator&category=integration)
+[![Home Assistant Marketplace](https://img.shields.io/badge/Home_Assistant-Marketplace-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=arozoire&repository=schedule_creator&category=integration)
 [![Release](https://img.shields.io/github/v/release/arozoire/schedule_creator)](https://github.com/arozoire/schedule_creator/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/arozoire/schedule_creator/total)](https://github.com/arozoire/schedule_creator/releases)
 
@@ -127,24 +127,27 @@ schedules, sensors and services – see
 
 ## Installation
 
-Requires Home Assistant 2026.9.2 or newer and [HACS](https://hacs.xyz).
+<!-- ha-marketplace:exclude-start -->
+[![Open in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=arozoire&repository=schedule_creator&category=integration)
 
-[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=arozoire&repository=schedule_creator&category=integration)
+In Home Assistant open **Settings → Marketplace**, search for **Schedule
+Creator** (or use the button above), select **Install** and restart Home
+Assistant.
 
-1. In HACS search for **Schedule Creator** (or use the button above).
-2. Download it and restart Home Assistant.
-3. Go to **Settings → Devices & services → Add integration** and add
+The Marketplace is built into Home Assistant since 2026.11. On an older version
+(2026.9.2 or newer) search for it in HACS, download it and restart.
+
+<!-- ha-marketplace:exclude-end -->
+After installing it:
+
+1. Go to **Settings → Devices & services → Add integration** and add
    **Schedule Creator**.
-4. Add a card to a dashboard (**Add card → Manual**):
+2. Add a card to a dashboard (**Add card → Manual**):
 
    ```yaml
    type: custom:schedule-creator-card
    title: Schedule Creator
    ```
-
-If your HACS does not find it yet, add
-`https://github.com/arozoire/schedule_creator` under **⋮ → Custom repositories**
-as an **Integration**.
 
 The cards load automatically; you do not need to add a Lovelace resource.
 An existing resource pointing to `/schedule_creator/frontend/schedule-creator-card.js`
@@ -381,7 +384,7 @@ profile. Step by step:
 
 ## Updating
 
-After a HACS update restart Home Assistant (new Python code is only loaded on
+After an update restart Home Assistant (new Python code is only loaded on
 restart) and reload the dashboard. The card compares its version with the
 running integration and tells you whether a page reload or a restart is still
 needed. No cache clearing or `?v=` parameters are required.
