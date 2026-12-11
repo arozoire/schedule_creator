@@ -17,8 +17,8 @@ This file is your safety net: the same menu can restore it later.
 
 ## 2. Install Schedule Creator
 
-1. In HACS search for **Schedule Creator**, download it and restart Home
-   Assistant.
+1. Open **Settings → Marketplace** (HACS before Home Assistant 2026.11),
+   search for **Schedule Creator**, install it and restart Home Assistant.
 2. **Settings → Devices & services → Add integration → Schedule Creator.**
 3. Add the card to a dashboard:
 
@@ -74,7 +74,7 @@ schedules, with or without an open dashboard.
 ## 7. Tidy up (optional)
 
 - Remove the old cards from your dashboards.
-- Uninstall weekly-schedule-card in HACS.
+- Uninstall weekly-schedule-card in the Marketplace (or HACS).
 - If nothing else uses them, remove the **Scheduler** integration and
   scheduler-card, and the `input_text.wsc_store_…` helpers
   (**Settings → Devices & services → Helpers**).

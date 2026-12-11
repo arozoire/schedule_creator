@@ -17,7 +17,7 @@ in one step. No code, no new integration to build.
 
 ## Recipe
 
-1. Install Schedule Creator (HACS) and add the integration and the card
+1. Install Schedule Creator (**Settings → Marketplace**) and add the integration and the card
    (`type: custom:schedule-creator-card`). See the [README](../README.md#installation).
 2. Copy the prompt below into your AI assistant and add what you have:
    - what you want, in your own words ("office 22 °C on workdays from 8:30 to 18:00, 17 °C otherwise"), and/or

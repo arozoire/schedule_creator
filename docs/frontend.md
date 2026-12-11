@@ -1,13 +1,12 @@
 # Schedule Creator card
 
-## Installazione con HACS
+## Installazione
 
-Serve Home Assistant 2026.9.2 o successivo con HACS gia installato.
+Serve Home Assistant 2026.9.2 o successivo. Dalla 2026.11 il Marketplace è
+integrato e sostituisce HACS; sulle versioni precedenti si usa HACS.
 
-1. Cerca **Schedule Creator** in HACS (è nel catalogo predefinito) e scarica
-   la release più recente. Solo se HACS non lo trova ancora: **⋮ → Repository
-   personalizzati**, `https://github.com/arozoire/schedule_creator`, tipo
-   **Integrazione**.
+1. Cerca **Schedule Creator** in **Impostazioni → Marketplace** e installa la
+   release più recente.
 2. Non serve altro per la card:
    è inclusa nella stessa integrazione; non aggiungere un repository
    dashboard separato. Riavvia Home Assistant dopo il download.
@@ -30,7 +29,7 @@ Se Home Assistant non mostra la scheda, apri direttamente l'URL della risorsa
 nel browser: deve restituire JavaScript, non 404. Controlla che l'integrazione
 sia stata configurata e avviata, quindi ricarica la pagina; sulla app mobile
 ricarica la dashboard o svuota la cache frontend. Se appare `not_loaded`,
-controlla **Dispositivi e servizi**: i soli file HACS non creano il config entry.
+controlla **Dispositivi e servizi**: i soli file scaricati non creano il config entry.
 Una configurazione nuova e vuota mostra un calendario vuoto: crea un profilo,
 poi un gruppo e uno schedule dalla card. La vecchia weekly-schedule-card resta
 installata e puo stare nella stessa dashboard.
@@ -47,19 +46,19 @@ card fino a un Ctrl+Maiusc+R. Il vecchio URL
 `/schedule_creator/frontend/schedule-creator-card.js` resta valido e importa
 soltanto il loader sotto `/api/`: anche una sua copia vecchia in cache è
 corretta.
-Quando HACS sostituisce il bundle, l'hash cambia e il browser scarica la nuova
+Quando un aggiornamento sostituisce il bundle, l'hash cambia e il browser scarica la nuova
 card al successivo caricamento della pagina, senza modificare risorse o `?v=`.
 La card confronta la propria versione con `integration_version` del backend:
 
 | Situazione | Cosa fare | Messaggio nella card |
 |---|---|---|
 | Solo la card è cambiata (stesso Python) | Ricaricare la pagina | Nessuno, dopo il refresh |
-| Nuovo codice Python scaricato da HACS | **Riavviare Home Assistant** (non serve riavviare il Raspberry) | «Riavvia Home Assistant…» finché il backend in esecuzione è più vecchio |
+| Nuovo codice Python scaricato | **Riavviare Home Assistant** (non serve riavviare il Raspberry) | «Riavvia Home Assistant…» finché il backend in esecuzione è più vecchio |
 | Pagina aperta da prima dell'aggiornamento | Ricaricare la pagina / app | «Ricarica la pagina…» |
 | Ricarica dell'integrazione da Dispositivi e servizi | Utile solo per riavviare il runtime; **non** importa nuovo codice Python | — |
 
 Ogni release di Schedule Creator include codice Python, quindi dopo un
-aggiornamento HACS serve un riavvio di Home Assistant: è il limite del
+aggiornamento serve un riavvio di Home Assistant: è il limite del
 caricamento dei moduli Python in HA, non aggirabile in modo sicuro. Dopo il
 riavvio basta ricaricare la dashboard; non servono più `?v=` né cancellazioni
 della cache. Il primo passaggio alla 0.3.5 richiede ancora riavvio e refresh.
