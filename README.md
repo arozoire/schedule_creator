@@ -406,7 +406,7 @@ npm test
 ```
 
 Python checks run in CI (`ruff`, `mypy`, `pytest` with
-`pytest-homeassistant-custom-component`). To refresh the screenshots, serve the
+`pytest-homeassistant`). To refresh the screenshots, serve the
 repository root on port 8765, start a Chromium browser with
 `--remote-debugging-port=9333` and run `node frontend/screenshots.mjs`.
 
