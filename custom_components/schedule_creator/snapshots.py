@@ -10,10 +10,10 @@ from hashlib import sha256
 from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID, uuid5
 
-import orjson
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.json import json_bytes_sorted
+from homeassistant.util.json import json_loads
 
 from .models import FrozenJsonValue, LeaseState, Snapshot
 from .storage import RuntimeRepository, RuntimeStoreData
@@ -52,7 +52,7 @@ def _snapshot(
     try:
         encoded_attributes = json_bytes_sorted(state.attributes)
         attributes = cast(
-            Mapping[str, FrozenJsonValue], orjson.loads(encoded_attributes)
+            Mapping[str, FrozenJsonValue], json_loads(encoded_attributes)
         )
         checksum_payload: dict[str, Any] = {
             "state": state.state,

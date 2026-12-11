@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 
 from homeassistant import config_entries
 from homeassistant.core import callback
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from pytest_homeassistant.common import async_fire_time_changed
 
 from custom_components.schedule_creator.const import DOMAIN
 

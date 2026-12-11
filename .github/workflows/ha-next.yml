@@ -1,9 +1,10 @@
 name: Home Assistant next
 
-# Every week, run the Python checks against the newest Home Assistant that
-# pytest-homeassistant-custom-component ships: it follows the betas too (for
-# example 2026.10.0b0 a week before 2026.10.0), so a breaking change shows up
-# before users update.
+# Every week, run the Python checks against the newest Home Assistant, betas
+# included (for example 2026.10.0b0 a week before 2026.10.0), so a breaking
+# change shows up before users update. It also fails when the version it tested
+# is not the newest one: from October to December 2026 it stayed green on an old
+# version because the test package it used had stopped being updated.
 on:
   schedule:
     - cron: "17 5 * * 1"
@@ -22,9 +23,9 @@ jobs:
         with:
           python-version: "3.14"
       - name: Install the newest Home Assistant
-        run: >-
-          python -m pip install --disable-pip-version-check
-          pytest-homeassistant-custom-component mypy ruff
+        run: |
+          python -m pip install --disable-pip-version-check mypy ruff
+          python -m pip install --disable-pip-version-check --pre pytest-homeassistant
       - name: Home Assistant version
         id: version
         run: echo "ha=$(python -c 'from homeassistant.const import __version__; print(__version__)')" >> "$GITHUB_OUTPUT"
@@ -32,14 +33,45 @@ jobs:
         run: mypy custom_components
       - name: Test
         run: pytest -q
+      - name: The tested version is the newest
+        if: always() && steps.version.outputs.ha != ''
+        env:
+          TESTED: ${{ steps.version.outputs.ha }}
+        run: |
+          python - <<'PY'
+          import json, os, sys, urllib.request
+          from datetime import UTC, datetime, timedelta
+          from packaging.version import Version
+
+          with urllib.request.urlopen("https://pypi.org/pypi/homeassistant/json") as page:
+              releases = json.load(page)["releases"]
+          # A day for the test package to follow a new release.
+          before = datetime.now(UTC) - timedelta(days=1)
+          newest = max(
+              Version(name)
+              for name, files in releases.items()
+              if any(
+                  not item["yanked"]
+                  and datetime.fromisoformat(item["upload_time_iso_8601"]) < before
+                  for item in files
+              )
+          )
+          tested = Version(os.environ["TESTED"])
+          print(f"Tested Home Assistant {tested}, newest {newest}")
+          if tested < newest:
+              print("::error::The checks did not run on the newest Home Assistant")
+              sys.exit(1)
+          PY
       - name: Report a failure as an issue
         if: failure() && github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
-          TITLE: "Home Assistant ${{ steps.version.outputs.ha }} breaks Schedule Creator checks"
+          TITLE: "Weekly check failed on Home Assistant ${{ steps.version.outputs.ha }}"
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           if gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number' | grep -q .; then
             exit 0
           fi
-          gh issue create --title "$TITLE" --body "The weekly check against Home Assistant ${{ steps.version.outputs.ha }} failed: $RUN"
+          gh issue create --title "$TITLE" --body "The weekly check on Home Assistant ${{ steps.version.outputs.ha }} failed: $RUN
+
+          Either this version breaks Schedule Creator, or it is not the newest one and the check is blind: see the last steps of the run."

@@ -60,7 +60,7 @@ jobs:
       - name: Install checks
         run: >-
           python -m pip install --disable-pip-version-check
-          pytest-homeassistant-custom-component==0.13.371 mypy ruff
+          pytest-homeassistant==2026.12.2 mypy ruff
       - name: Validate Python and JSON
         run: |
           python -m compileall -q custom_components
