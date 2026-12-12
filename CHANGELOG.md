@@ -2,7 +2,7 @@
 
 After each update restart Home Assistant and reload the dashboard.
 
-## Unreleased
+## 0.9.2
 
 - **The end action runs even when the start was reported as failed** (#100): a
   device can apply a command that ends in an error or a timeout, as a template
