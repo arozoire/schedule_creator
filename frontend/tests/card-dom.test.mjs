@@ -182,6 +182,34 @@ test('climate schedule sets a desired state at start and turns off at end',async
  assert.deepEqual(t.writes[0].end_action,{domain:'climate',action:'apply_state',data:{state:'off'}});
  }finally{t.close();}
 });
+test('climate preset only sets the preset and leaves mode and temperature (#100)',async()=>{
+ const t=setup();try {await tick();
+ t.hass.states['climate.room'].attributes.preset_modes=['home','away','sleep'];
+ t.snapshot.config.groups[0].entity_ids=['climate.room'];
+ t.card.render();t.click('newSchedule');
+ assert.ok(t.root.querySelector('[name="end_mode"][value="preset_only"]'));
+ t.pick('start_mode','preset_only');
+ assert.equal(t.root.querySelector('[name="start_temperature"]'),null);
+ assert.equal(t.root.querySelector('[name="start_fan_mode"]'),null);
+ t.pick('start_preset_mode','away');
+ t.pick('end_mode','none');
+ t.set('name','Preset');
+ t.submit();await tick();
+ assert.equal(t.writes.length,1,t.root.textContent);
+ assert.deepEqual(t.writes[0].start_action,{domain:'climate',action:'set_preset_mode',data:{preset_mode:'away'}});
+ }finally{t.close();}
+});
+test('existing climate preset only opens in the visual editor',async()=>{
+ const t=setup();try {await tick();
+ t.hass.states['climate.room'].attributes.preset_modes=['home','away','sleep'];
+ t.snapshot.config.groups[0].entity_ids=['climate.room'];
+ t.snapshot.config.schedules=[{id:'s',profile_id:'p',group_id:'g',name:'Clima',enabled:true,target_entity_ids:['climate.room'],time_slots:[{weekdays:[0],start:'08:00',end:'09:00'}],start_action:{id:'a',domain:'climate',action:'set_preset_mode',data:{preset_mode:'sleep'}},end_action:null,condition:null,override_policy:'cooperative',inclusion_dates:[],exclusion_dates:[],start_notification:null,end_notification:null}];
+ t.card.render();t.click('editSchedule');
+ assert.equal(t.root.querySelector('[name="start_mode"]:checked').value,'preset_only');
+ assert.equal(t.root.querySelector('[name="start_preset_mode"]:checked').value,'sleep');
+ assert.equal(t.root.querySelector('[name="start_pro"]').checked,false);
+ }finally{t.close();}
+});
 test('existing climate set_temperature opens in the visual editor',async()=>{
  const t=setup();try {await tick();
  t.snapshot.config.groups[0].entity_ids=['climate.room'];

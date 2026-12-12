@@ -2,6 +2,9 @@
 // Keep placeholders such as {time} identical in every language.
 const STRINGS = {
   en: {
+    "Solo preset": "Preset only",
+    "Cambia solo il preset: modalità, temperatura e ventola restano come sono sul dispositivo.": "Changes only the preset: mode, temperature and fan stay as they are on the device.",
+    "Scegli un preset.": "Choose a preset.",
     "Riprendi attivazione automatica": "Resume automatic activation",
     "Pausa attivazione automatica": "Pause automatic activation",
     "Attivazione automatica in pausa: questo profilo non si attiva da solo.": "Automatic activation paused: this profile does not switch itself on.",
@@ -558,6 +561,9 @@ const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "The switch in the card changes it on this browser.",
   },
   fr: {
+    "Solo preset": "Preset seul",
+    "Cambia solo il preset: modalità, temperatura e ventola restano come sono sul dispositivo.": "Change seulement le preset : mode, température et ventilation restent tels quels sur l’appareil.",
+    "Scegli un preset.": "Choisissez un preset.",
     "Riprendi attivazione automatica": "Reprendre l’activation automatique",
     "Pausa attivazione automatica": "Suspendre l’activation automatique",
     "Attivazione automatica in pausa: questo profilo non si attiva da solo.": "Activation automatique suspendue : ce profil ne s’active pas tout seul.",
@@ -1114,6 +1120,9 @@ const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Le sélecteur de la carte la change sur ce navigateur.",
   },
   de: {
+    "Solo preset": "Nur Preset",
+    "Cambia solo il preset: modalità, temperatura e ventola restano come sono sul dispositivo.": "Ändert nur das Preset: Modus, Temperatur und Lüfter bleiben am Gerät unverändert.",
+    "Scegli un preset.": "Wähle ein Preset.",
     "Riprendi attivazione automatica": "Automatische Aktivierung fortsetzen",
     "Pausa attivazione automatica": "Automatische Aktivierung pausieren",
     "Attivazione automatica in pausa: questo profilo non si attiva da solo.": "Automatische Aktivierung pausiert: Dieses Profil schaltet sich nicht selbst ein.",
@@ -1670,6 +1679,9 @@ const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Der Schalter in der Karte ändert sie in diesem Browser.",
   },
   es: {
+    "Solo preset": "Solo preset",
+    "Cambia solo il preset: modalità, temperatura e ventola restano come sono sul dispositivo.": "Cambia solo el preset: el modo, la temperatura y el ventilador se quedan como están en el dispositivo.",
+    "Scegli un preset.": "Elige un preset.",
     "Riprendi attivazione automatica": "Reanudar la activación automática",
     "Pausa attivazione automatica": "Pausar la activación automática",
     "Attivazione automatica in pausa: questo profilo non si attiva da solo.": "Activación automática en pausa: este perfil no se activa solo.",
@@ -2514,8 +2526,8 @@ const RESTORE_PREVIOUS = 'restore_previous';
 const intersect = (states, key) => states.length ? (states[0].attributes?.[key] || []).filter((value) => states.every((s) => (s.attributes?.[key] || []).includes(value))) : [];
 const every = (states, test) => states.length > 0 && states.every(test);
 const features = (s) => s.attributes?.supported_features || 0;
-const modeLabels = {off:'Spento',on:'Acceso',auto:'Auto',heat_cool:'Caldo/Freddo',cool:'Freddo',heat:'Caldo',dry:'Deumidifica',fan_only:'Ventola',open:'Apri',close:'Chiudi',stop:'Ferma',position:'Posizione',none:'Nessuna azione',restore:'Stato precedente'};
-const modeIcons = {off:'power',on:'power',auto:'autorenew',heat_cool:'sun-snowflake',cool:'snowflake',heat:'fire',dry:'water-percent',fan_only:'fan',open:'arrow-up',close:'arrow-down',stop:'stop',position:'tune-vertical',none:'minus-circle-outline',restore:'history'};
+const modeLabels = {off:'Spento',on:'Acceso',auto:'Auto',heat_cool:'Caldo/Freddo',cool:'Freddo',heat:'Caldo',dry:'Deumidifica',fan_only:'Ventola',open:'Apri',close:'Chiudi',stop:'Ferma',position:'Posizione',none:'Nessuna azione',restore:'Stato precedente',preset_only:'Solo preset'};
+const modeIcons = {off:'power',on:'power',auto:'autorenew',heat_cool:'sun-snowflake',cool:'snowflake',heat:'fire',dry:'water-percent',fan_only:'fan',open:'arrow-up',close:'arrow-down',stop:'stop',position:'tune-vertical',none:'minus-circle-outline',restore:'history',preset_only:'tag-outline'};
 const pretty = (value) => (modeLabels[value] ? t(modeLabels[value]) : null) || String(value).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 const round = (value, step) => Math.round(value / step) * step;
 const SELECT_DOMAINS = new Set(['select', 'input_select']);
@@ -2591,6 +2603,8 @@ function actionToUi(domain, action, caps) {
   if (domain === 'climate') {
     if (action.action === APPLY_STATE && only('state', 'temperature', 'target_temp_low', 'target_temp_high', 'fan_mode', 'preset_mode', 'swing_mode', 'swing_horizontal_mode')) return {...data, mode: data.state};
     if (action.action === 'set_hvac_mode' && only('hvac_mode')) return {mode: data.hvac_mode};
+    // Only the preset (e.g. Home, Away, Sleep): mode and temperature stay as they are.
+    if (action.action === 'set_preset_mode' && only('preset_mode') && caps.preset_modes.includes(data.preset_mode)) return {mode: 'preset_only', preset_mode: data.preset_mode};
     if (action.action === 'set_temperature' && only('temperature', 'target_temp_low', 'target_temp_high', 'hvac_mode')) {
       const {hvac_mode: mode, ...rest} = data;
       return {...rest, mode: mode || (caps.states[0]?.state !== 'off' && caps.states[0]?.state) || caps.modes.find((m) => m !== 'off')};
@@ -2683,12 +2697,16 @@ function actionForm(prefix, label, hass, ids, value, optional, draft = {}) {
   const base = {...defaults(caps, false), ...(value ? parsed || {} : optional ? {mode: 'none'} : {})};
   const get = (key) => draft[`${prefix}_${key}`] ?? base[key];
   const pro = (draft[`${prefix}_pro`] ?? (value && !parsed ? 'on' : '')) === 'on';
-  const modes = [...(optional ? ['none', 'restore'] : []), ...caps.modes];
+  const modes = [...(optional ? ['none', 'restore'] : []), ...caps.modes, ...(domain === 'climate' && caps.preset_modes.length ? ['preset_only'] : [])];
   const mode = modes.includes(get('mode')) ? get('mode') : modes[0];
   const fields = [], more = [];
   const name = (key) => `${prefix}_${key}`;
   fields.push(choices(name('mode'), domain === 'climate' ? t('Modalità HVAC') : POSITION_ACTIONS[domain] ? t('Comando') : SELECT_DOMAINS.has(domain) ? t('Opzione') : t('Stato'), modes, mode, {primary: true, icons: true}));
-  if (domain === 'climate' && !['none', 'off', 'restore'].includes(mode)) {
+  if (domain === 'climate' && mode === 'preset_only') {
+    fields.push(`<p class="sc-meta">${escA(t('Cambia solo il preset: modalità, temperatura e ventola restano come sono sul dispositivo.'))}</p>`);
+    fields.push(choices(name('preset_mode'), 'Preset', caps.preset_modes, caps.preset_modes.includes(get('preset_mode')) ? get('preset_mode') : caps.preset_modes[0]));
+  }
+  if (domain === 'climate' && !['none', 'off', 'restore', 'preset_only'].includes(mode)) {
     const limits = climateLimits(caps, mode);
     Object.assign(caps, {min: limits.min, max: limits.max, step: limits.step});
     if (!limits.known && mode !== 'fan_only') fields.push(`<p class="sc-meta">${escA(t('Limiti di temperatura per «{mode}» non ancora noti: li imparo quando il dispositivo è in questo modo. Intanto {min}–{max} {unit}.', {mode: pretty(mode), min: limits.min, max: limits.max, unit: caps.unit}))}</p>`);
@@ -2737,6 +2755,10 @@ function readAction(form, prefix, domain) {
   const data = {};
   const put = (key, value) => { if (value !== undefined && value !== '') data[key] = value; };
   let action;
+  if (domain === 'climate' && mode === 'preset_only') {
+    if (!val('preset_mode')) throw new Error(t('Scegli un preset.'));
+    return {domain, action: 'set_preset_mode', data: {preset_mode: val('preset_mode')}};
+  }
   if (domain === 'climate') {
     action = APPLY_STATE; data.state = mode;
     if (mode !== 'off') {
@@ -2775,6 +2797,7 @@ function describeAction(action) {
     if (d.fan_mode) parts.push(t('ventola {mode}', {mode: pretty(d.fan_mode).toLowerCase()}));
     return parts.join(' ');
   }
+  if (action.domain === 'climate' && action.action === 'set_preset_mode') return `Preset ${pretty(d.preset_mode)}`;
   const base = {turn_on: t('Accendi'), turn_off: t('Spegni'), open_cover: t('Apri'), close_cover: t('Chiudi'), stop_cover: t('Ferma'), set_cover_position: t('Posizione {value}%', {value: d.position}), open_valve: t('Apri'), close_valve: t('Chiudi'), stop_valve: t('Ferma'), set_valve_position: t('Posizione {value}%', {value: d.position}), set_hvac_mode: pretty(d.hvac_mode), set_temperature: `${d.temperature ?? ''}°`, set_percentage: t('Velocità {value}%', {value: d.percentage}), select_option: d.option == null ? '' : pretty(d.option)}[action.action] || pretty(action.action);
   const extra = d.brightness_pct != null ? ` ${d.brightness_pct}%` : d.percentage != null && action.action === 'turn_on' ? ` ${d.percentage}%` : '';
   return base + extra;

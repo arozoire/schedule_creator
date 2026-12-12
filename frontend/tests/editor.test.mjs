@@ -65,6 +65,12 @@ test('climate desired state becomes one apply_state action', () => {
   assert.deepEqual(readAction({elements:{start_mode:{value:'off'},start_temperature:{value:'23'}}},'start','climate'), {domain:'climate',action:'apply_state',data:{state:'off'}});
   assert.equal(readAction({elements:{end_mode:{value:'none'}}},'end','climate'), null);
 });
+test('climate preset only becomes set_preset_mode without mode or temperature', () => {
+  const action = readAction({elements:{start_mode:{value:'preset_only'},start_preset_mode:{value:'away'},start_temperature:{value:'23'},start_fan_mode:{value:'low'}}},'start','climate');
+  assert.deepEqual(action, {domain:'climate',action:'set_preset_mode',data:{preset_mode:'away'}});
+  assert.equal(describeAction(action), 'Preset Away');
+  assert.throws(() => readAction({elements:{start_mode:{value:'preset_only'}}},'start','climate'), /preset/);
+});
 test('cover position and light brightness use native services', () => {
   assert.deepEqual(readAction({elements:{start_mode:{value:'position'},start_position:{value:'35'}}},'start','cover'), {domain:'cover',action:'set_cover_position',data:{position:35}});
   assert.deepEqual(readAction({elements:{start_mode:{value:'close'}}},'start','cover'), {domain:'cover',action:'close_cover',data:{}});

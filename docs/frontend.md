@@ -223,6 +223,9 @@ Scelta del proprietario tra tre direzioni (mockup: https://claude.ai/artifact/Ru
   restano solo i pulsanti. Inizio, fine e Quick Timer salvano un unico
   `apply_state` (vedi `websocket-api.md`). Le azioni precedenti con
   `set_temperature`/`set_hvac_mode` si riaprono negli stessi controlli.
+- Climate con preset (es. Home, Away, Sleep): il pulsante «Solo preset» salva
+  `climate.set_preset_mode` con il solo preset; modalità, temperatura e
+  ventola restano quelle del dispositivo (#100).
 - Luci: Acceso/Spento e cursore luminosità (1–100%), colore o temperatura
   colore se supportati. Tende: Apri/Chiudi/Posizione/Ferma con cursore
   percentuale. Ventole: velocità in percentuale e preset. La fine può essere
