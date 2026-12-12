@@ -34,7 +34,7 @@ test('group lists controllable entities and search really hides nonmatches',asyn
  assert.equal(t.root.querySelector('[name="entities"][value="sensor.temperature"]'),null);
  assert.equal(t.root.querySelector('[name="entities"][value="automation.test"]'),null);
  assert.equal(t.root.querySelector('[name="entities"][value="update.test"]'),null);
- assert.equal(t.root.querySelector('.sc-version').textContent,'v0.9.1');
+ assert.equal(t.root.querySelector('.sc-version').textContent,'v0.9.2');
  t.set('entity_search','lampada','input');
  const hidden=t.root.querySelector('[value="switch.outside"]').parentElement;
  assert.equal(hidden.hidden,true);
@@ -103,7 +103,7 @@ test('local action failure exposes phase and stack, keeps draft and permits retr
  const details=t.root.querySelector('.sc-error-details textarea').value;
  assert.match(details,/Fase: lettura azione iniziale/);
  assert.match(details,/Traccia:\nError: Method not implemented/);
- assert.match(details,/Schedule Creator: 0.9.1/);
+ assert.match(details,/Schedule Creator: 0.9.2/);
  assert.match(t.root.querySelector('.sc-error').textContent,/La bozza è conservata/);
  t.root.querySelector('form').dispatchEvent(new t.dom.window.Event('submit',{bubbles:true,cancelable:true}));await tick();
  assert.equal(t.writes.length,1);
@@ -180,6 +180,34 @@ test('climate schedule sets a desired state at start and turns off at end',async
  assert.equal(t.writes.length,1,t.root.textContent);
  assert.deepEqual(t.writes[0].start_action,{domain:'climate',action:'apply_state',data:{state:'cool',temperature:24,fan_mode:'low'}});
  assert.deepEqual(t.writes[0].end_action,{domain:'climate',action:'apply_state',data:{state:'off'}});
+ }finally{t.close();}
+});
+test('climate preset only sets the preset and leaves mode and temperature (#100)',async()=>{
+ const t=setup();try {await tick();
+ t.hass.states['climate.room'].attributes.preset_modes=['home','away','sleep'];
+ t.snapshot.config.groups[0].entity_ids=['climate.room'];
+ t.card.render();t.click('newSchedule');
+ assert.ok(t.root.querySelector('[name="end_mode"][value="preset_only"]'));
+ t.pick('start_mode','preset_only');
+ assert.equal(t.root.querySelector('[name="start_temperature"]'),null);
+ assert.equal(t.root.querySelector('[name="start_fan_mode"]'),null);
+ t.pick('start_preset_mode','away');
+ t.pick('end_mode','none');
+ t.set('name','Preset');
+ t.submit();await tick();
+ assert.equal(t.writes.length,1,t.root.textContent);
+ assert.deepEqual(t.writes[0].start_action,{domain:'climate',action:'set_preset_mode',data:{preset_mode:'away'}});
+ }finally{t.close();}
+});
+test('existing climate preset only opens in the visual editor',async()=>{
+ const t=setup();try {await tick();
+ t.hass.states['climate.room'].attributes.preset_modes=['home','away','sleep'];
+ t.snapshot.config.groups[0].entity_ids=['climate.room'];
+ t.snapshot.config.schedules=[{id:'s',profile_id:'p',group_id:'g',name:'Clima',enabled:true,target_entity_ids:['climate.room'],time_slots:[{weekdays:[0],start:'08:00',end:'09:00'}],start_action:{id:'a',domain:'climate',action:'set_preset_mode',data:{preset_mode:'sleep'}},end_action:null,condition:null,override_policy:'cooperative',inclusion_dates:[],exclusion_dates:[],start_notification:null,end_notification:null}];
+ t.card.render();t.click('editSchedule');
+ assert.equal(t.root.querySelector('[name="start_mode"]:checked').value,'preset_only');
+ assert.equal(t.root.querySelector('[name="start_preset_mode"]:checked').value,'sleep');
+ assert.equal(t.root.querySelector('[name="start_pro"]').checked,false);
  }finally{t.close();}
 });
 test('existing climate set_temperature opens in the visual editor',async()=>{
@@ -267,7 +295,7 @@ test('name and notification texts are suggested until the user edits them',async
 test('version mismatch explains reload or restart',async()=>{
  const t=setup();try {await tick();
  assert.match(t.root.querySelector('.sc-warning').textContent,/Riavvia Home Assistant/);
- t.card.adapter.state={...structuredClone(t.snapshot),integration_version:'0.9.1'};t.card.render();
+ t.card.adapter.state={...structuredClone(t.snapshot),integration_version:'0.9.2'};t.card.render();
  assert.equal(t.root.querySelector('.sc-warning'),null);
  t.card.adapter.state.integration_version='9.9.0';t.card.render();
  assert.match(t.root.querySelector('.sc-warning').textContent,/Ricarica la pagina/);

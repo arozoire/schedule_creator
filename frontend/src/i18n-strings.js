@@ -2,6 +2,9 @@
 // Keep placeholders such as {time} identical in every language.
 export const STRINGS = {
   en: {
+    "Solo preset": "Preset only",
+    "Cambia solo il preset: modalità, temperatura e ventola restano come sono sul dispositivo.": "Changes only the preset: mode, temperature and fan stay as they are on the device.",
+    "Scegli un preset.": "Choose a preset.",
     "Riprendi attivazione automatica": "Resume automatic activation",
     "Pausa attivazione automatica": "Pause automatic activation",
     "Attivazione automatica in pausa: questo profilo non si attiva da solo.": "Automatic activation paused: this profile does not switch itself on.",
@@ -558,6 +561,9 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "The switch in the card changes it on this browser.",
   },
   fr: {
+    "Solo preset": "Preset seul",
+    "Cambia solo il preset: modalità, temperatura e ventola restano come sono sul dispositivo.": "Change seulement le preset : mode, température et ventilation restent tels quels sur l’appareil.",
+    "Scegli un preset.": "Choisissez un preset.",
     "Riprendi attivazione automatica": "Reprendre l’activation automatique",
     "Pausa attivazione automatica": "Suspendre l’activation automatique",
     "Attivazione automatica in pausa: questo profilo non si attiva da solo.": "Activation automatique suspendue : ce profil ne s’active pas tout seul.",
@@ -1114,6 +1120,9 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Le sélecteur de la carte la change sur ce navigateur.",
   },
   de: {
+    "Solo preset": "Nur Preset",
+    "Cambia solo il preset: modalità, temperatura e ventola restano come sono sul dispositivo.": "Ändert nur das Preset: Modus, Temperatur und Lüfter bleiben am Gerät unverändert.",
+    "Scegli un preset.": "Wähle ein Preset.",
     "Riprendi attivazione automatica": "Automatische Aktivierung fortsetzen",
     "Pausa attivazione automatica": "Automatische Aktivierung pausieren",
     "Attivazione automatica in pausa: questo profilo non si attiva da solo.": "Automatische Aktivierung pausiert: Dieses Profil schaltet sich nicht selbst ein.",
@@ -1670,6 +1679,9 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Der Schalter in der Karte ändert sie in diesem Browser.",
   },
   es: {
+    "Solo preset": "Solo preset",
+    "Cambia solo il preset: modalità, temperatura e ventola restano come sono sul dispositivo.": "Cambia solo el preset: el modo, la temperatura y el ventilador se quedan como están en el dispositivo.",
+    "Scegli un preset.": "Elige un preset.",
     "Riprendi attivazione automatica": "Reanudar la activación automática",
     "Pausa attivazione automatica": "Pausar la activación automática",
     "Attivazione automatica in pausa: questo profilo non si attiva da solo.": "Activación automática en pausa: este perfil no se activa solo.",

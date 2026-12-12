@@ -2,6 +2,17 @@
 
 After each update restart Home Assistant and reload the dashboard.
 
+## 0.9.2
+
+- **The end action runs even when the start was reported as failed** (#100): a
+  device can apply a command that ends in an error or a timeout, as a template
+  switch running a slow script does. The slot then stayed on, because its end
+  action was only sent after a successful start. A start that was never sent
+  (another slot held the device) still sends no end action.
+- **Climate: "Preset only"** (#100): for thermostats with presets (Home, Away,
+  Sleep...), a slot can change only the preset; mode, temperature and fan stay
+  as they are on the device. Also at the end of a slot and in the Quick Timer.
+
 ## 0.9.1
 
 - **A sensor that goes unavailable no longer switches a profile**: while an

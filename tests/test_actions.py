@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from typing import cast
 from unittest.mock import AsyncMock, Mock, patch
 
+import pytest
 from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.schedule_creator.actions import (
@@ -407,7 +408,9 @@ async def test_resumed_controller_supersedes_quick_timer_restore(hass) -> None:
     assert restore.error_code == "controller_replaced"
 
 
-async def _applied_schedule(hass, repository, when: datetime) -> str:
+async def _applied_schedule(
+    hass, repository, when: datetime, *, failed: str | None = None
+) -> str:
     await repository.async_update(
         lambda current: replace(
             current,
@@ -424,7 +427,10 @@ async def _applied_schedule(hass, repository, when: datetime) -> str:
     operation = repository.data.pending_operations[-1]
     journal = JournalCoordinator(repository)
     await journal.async_mark_sent(operation.id, when)
-    await journal.async_mark_succeeded(operation.id, when)
+    if failed is None:
+        await journal.async_mark_succeeded(operation.id, when)
+    else:
+        await journal.async_fail_final(operation.id, now=when, error_code=failed)
     return operation.id
 
 
@@ -461,6 +467,50 @@ async def test_completed_schedule_executes_explicit_end_action(hass) -> None:
         target={"entity_id": "light.living_room"},
         blocking=True,
     )
+
+
+@pytest.mark.parametrize(
+    ("error_code", "prepared"),
+    [
+        ("service_failed", True),
+        (UNKNOWN_SENT_OUTCOME, True),
+        ("invalid_payload", False),
+    ],
+)
+async def test_failed_sent_start_still_prepares_end_action(
+    hass, error_code: str, prepared: bool
+) -> None:
+    """A start sent but reported failed may have reached the device (#100)."""
+    repository, _store = await _repository(hass)
+    ended_at = NOW + timedelta(minutes=1)
+    start_id = await _applied_schedule(hass, repository, ended_at, failed=error_code)
+    await repository.async_update(
+        lambda current: replace(
+            current,
+            revision=current.revision + 1,
+            occurrences=(
+                replace(current.occurrences[0], state=OccurrenceState.COMPLETED),
+            ),
+            leases=(),
+            updated_at=ended_at,
+        )
+    )
+
+    result = await async_prepare_schedule_end_actions(repository, ended_at)
+
+    ends = [
+        operation
+        for operation in result.pending_operations
+        if operation.payload.get("phase") == "schedule_end"
+    ]
+    assert next(
+        item for item in result.pending_operations if item.id == start_id
+    ).state is OperationState.FAILED_FINAL
+    if prepared:
+        assert len(ends) == 1
+        assert ends[0].state is OperationState.PREPARED
+    else:
+        assert ends == []
 
 
 async def test_new_controller_supersedes_schedule_end_action(hass) -> None:

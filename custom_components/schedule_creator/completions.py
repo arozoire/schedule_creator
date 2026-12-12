@@ -14,6 +14,7 @@ from .actions import (
     MAX_ACTION_ATTEMPTS,
     TIMER_ACTION_PHASE,
     TIMER_END_PHASE,
+    UNKNOWN_SENT_OUTCOME,
     async_call_service,
     async_execute_target_actions,
 )
@@ -46,6 +47,18 @@ _COMPLETION_NAMESPACE = UUID("8d180d6c-f980-4c36-a5c7-0bfa750ba435")
 
 # A slot cancelled by a configuration change ends like a completed one.
 _ENDED_STATES = {OccurrenceState.COMPLETED, OccurrenceState.CANCELLED}
+
+# A start sent but reported as failed (an error, a timeout, HA stopped while it
+# ran) may still have reached the device, as a slow template switch script
+# does: its end action is sent all the same (#100).
+_SENT_START_FAILURES = {"service_failed", UNKNOWN_SENT_OUTCOME}
+
+
+def _start_reached(operation: PendingOperation) -> bool:
+    return operation.state is OperationState.SUCCEEDED or (
+        operation.state is OperationState.FAILED_FINAL
+        and operation.error_code in _SENT_START_FAILURES
+    )
 
 
 def _utc(value: datetime) -> datetime:
@@ -261,7 +274,7 @@ async def async_prepare_schedule_end_actions(
             (operation.occurrence_id, operation.entity_id)
             for operation in runtime.pending_operations
             if operation.kind is OperationKind.TARGET_ACTION
-            and operation.state is OperationState.SUCCEEDED
+            and _start_reached(operation)
             and operation.payload.get("phase")
             not in {"completion", TIMER_END_PHASE, TIMER_ACTION_PHASE}
         }
