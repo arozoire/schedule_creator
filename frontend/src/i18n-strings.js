@@ -2,6 +2,7 @@
 // Keep placeholders such as {time} identical in every language.
 export const STRINGS = {
   en: {
+    "Non cambiare": "Keep as it is",
     "Solo preset": "Preset only",
     "Cambia solo il preset: modalità, temperatura e ventola restano come sono sul dispositivo.": "Changes only the preset: mode, temperature and fan stay as they are on the device.",
     "Scegli un preset.": "Choose a preset.",
@@ -561,6 +562,7 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "The switch in the card changes it on this browser.",
   },
   fr: {
+    "Non cambiare": "Ne pas changer",
     "Solo preset": "Preset seul",
     "Cambia solo il preset: modalità, temperatura e ventola restano come sono sul dispositivo.": "Change seulement le preset : mode, température et ventilation restent tels quels sur l’appareil.",
     "Scegli un preset.": "Choisissez un preset.",
@@ -1120,6 +1122,7 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Le sélecteur de la carte la change sur ce navigateur.",
   },
   de: {
+    "Non cambiare": "Nicht ändern",
     "Solo preset": "Nur Preset",
     "Cambia solo il preset: modalità, temperatura e ventola restano come sono sul dispositivo.": "Ändert nur das Preset: Modus, Temperatur und Lüfter bleiben am Gerät unverändert.",
     "Scegli un preset.": "Wähle ein Preset.",
@@ -1679,6 +1682,7 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Der Schalter in der Karte ändert sie in diesem Browser.",
   },
   es: {
+    "Non cambiare": "No cambiar",
     "Solo preset": "Solo preset",
     "Cambia solo il preset: modalità, temperatura e ventola restano come sono sul dispositivo.": "Cambia solo el preset: el modo, la temperatura y el ventilador se quedan como están en el dispositivo.",
     "Scegli un preset.": "Elige un preset.",

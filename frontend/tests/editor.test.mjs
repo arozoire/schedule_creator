@@ -71,6 +71,9 @@ test('climate preset only becomes set_preset_mode without mode or temperature', 
   assert.equal(describeAction(action), 'Preset Away');
   assert.throws(() => readAction({elements:{start_mode:{value:'preset_only'}}},'start','climate'), /preset/);
 });
+test('climate preset left on "keep" is not sent', () => {
+  assert.deepEqual(readAction({elements:{start_mode:{value:'heat'},start_temperature:{value:'15'},start_preset_mode:{value:'_keep'}}},'start','climate'), {domain:'climate',action:'apply_state',data:{state:'heat',temperature:15}});
+});
 test('cover position and light brightness use native services', () => {
   assert.deepEqual(readAction({elements:{start_mode:{value:'position'},start_position:{value:'35'}}},'start','cover'), {domain:'cover',action:'set_cover_position',data:{position:35}});
   assert.deepEqual(readAction({elements:{start_mode:{value:'close'}}},'start','cover'), {domain:'cover',action:'close_cover',data:{}});

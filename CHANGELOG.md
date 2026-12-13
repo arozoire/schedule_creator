@@ -2,6 +2,16 @@
 
 After each update restart Home Assistant and reload the dashboard.
 
+## 0.9.3
+
+- **Climate: the preset is sent only when you choose it.** The editor used to
+  pre-select the device's current preset (often "none") and save it with the
+  temperature. Home Assistant applies the preset after the temperature, so a
+  generic thermostat went back to its previous setpoint: a 15° slot stayed at
+  20°. The preset now starts on "Keep as it is" and is not sent. Schedules
+  saved before keep their preset: open them, choose "Keep as it is" under More
+  options and save.
+
 ## 0.9.2
 
 - **The end action runs even when the start was reported as failed** (#100): a

@@ -34,7 +34,7 @@ test('group lists controllable entities and search really hides nonmatches',asyn
  assert.equal(t.root.querySelector('[name="entities"][value="sensor.temperature"]'),null);
  assert.equal(t.root.querySelector('[name="entities"][value="automation.test"]'),null);
  assert.equal(t.root.querySelector('[name="entities"][value="update.test"]'),null);
- assert.equal(t.root.querySelector('.sc-version').textContent,'v0.9.2');
+ assert.equal(t.root.querySelector('.sc-version').textContent,'v0.9.3');
  t.set('entity_search','lampada','input');
  const hidden=t.root.querySelector('[value="switch.outside"]').parentElement;
  assert.equal(hidden.hidden,true);
@@ -103,7 +103,7 @@ test('local action failure exposes phase and stack, keeps draft and permits retr
  const details=t.root.querySelector('.sc-error-details textarea').value;
  assert.match(details,/Fase: lettura azione iniziale/);
  assert.match(details,/Traccia:\nError: Method not implemented/);
- assert.match(details,/Schedule Creator: 0.9.2/);
+ assert.match(details,/Schedule Creator: 0.9.3/);
  assert.match(t.root.querySelector('.sc-error').textContent,/La bozza è conservata/);
  t.root.querySelector('form').dispatchEvent(new t.dom.window.Event('submit',{bubbles:true,cancelable:true}));await tick();
  assert.equal(t.writes.length,1);
@@ -198,6 +198,28 @@ test('climate preset only sets the preset and leaves mode and temperature (#100)
  assert.equal(t.writes.length,1,t.root.textContent);
  assert.deepEqual(t.writes[0].start_action,{domain:'climate',action:'set_preset_mode',data:{preset_mode:'away'}});
  }finally{t.close();}
+});
+test('climate preset is sent only when chosen: "none" would undo the temperature',async()=>{
+ const t=setup();try {await tick();
+ t.hass.states['climate.room'].attributes.preset_modes=['none','away','comfort'];
+ t.hass.states['climate.room'].attributes.preset_mode='none';
+ t.hass.states['climate.room'].state='heat';
+ t.snapshot.config.groups[0].entity_ids=['climate.room'];
+ t.card.render();t.click('newSchedule');
+ assert.equal(t.root.querySelector('[name="start_preset_mode"]:checked').value,'_keep');
+ t.pick('start_mode','heat');t.set('start_temperature','15','input');t.pick('end_mode','none');t.set('name','Night');
+ t.submit();await tick();
+ assert.equal(t.writes.length,1,t.root.textContent);
+ assert.deepEqual(t.writes[0].start_action.data,{state:'heat',temperature:15});
+ }finally{t.close();}
+ const u=setup();try {await tick();
+ u.hass.states['climate.room'].attributes.preset_modes=['none','away','comfort'];
+ u.snapshot.config.groups[0].entity_ids=['climate.room'];
+ u.card.render();u.click('newSchedule');
+ u.pick('start_mode','heat');u.pick('start_preset_mode','comfort');u.pick('end_mode','none');u.set('name','Day');
+ u.submit();await tick();
+ assert.equal(u.writes[0].start_action.data.preset_mode,'comfort');
+ }finally{u.close();}
 });
 test('existing climate preset only opens in the visual editor',async()=>{
  const t=setup();try {await tick();
@@ -295,7 +317,7 @@ test('name and notification texts are suggested until the user edits them',async
 test('version mismatch explains reload or restart',async()=>{
  const t=setup();try {await tick();
  assert.match(t.root.querySelector('.sc-warning').textContent,/Riavvia Home Assistant/);
- t.card.adapter.state={...structuredClone(t.snapshot),integration_version:'0.9.2'};t.card.render();
+ t.card.adapter.state={...structuredClone(t.snapshot),integration_version:'0.9.3'};t.card.render();
  assert.equal(t.root.querySelector('.sc-warning'),null);
  t.card.adapter.state.integration_version='9.9.0';t.card.render();
  assert.match(t.root.querySelector('.sc-warning').textContent,/Ricarica la pagina/);
