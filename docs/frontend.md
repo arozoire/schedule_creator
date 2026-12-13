@@ -226,6 +226,9 @@ Scelta del proprietario tra tre direzioni (mockup: https://claude.ai/artifact/Ru
 - Climate con preset (es. Home, Away, Sleep): il pulsante «Solo preset» salva
   `climate.set_preset_mode` con il solo preset; modalità, temperatura e
   ventola restano quelle del dispositivo (#100).
+- Il preset in «Altre opzioni» parte su «Non cambiare» e si invia solo se
+  scelto: `scene.apply` lo applica dopo la temperatura, e un preset (anche
+  `none` del `generic_thermostat`) la sostituirebbe (0.9.3).
 - Luci: Acceso/Spento e cursore luminosità (1–100%), colore o temperatura
   colore se supportati. Tende: Apri/Chiudi/Posizione/Ferma con cursore
   percentuale. Ventole: velocità in percentuale e preset. La fine può essere

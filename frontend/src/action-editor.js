@@ -10,7 +10,10 @@ export const RESTORE_PREVIOUS = 'restore_previous';
 const intersect = (states, key) => states.length ? (states[0].attributes?.[key] || []).filter((value) => states.every((s) => (s.attributes?.[key] || []).includes(value))) : [];
 const every = (states, test) => states.length > 0 && states.every(test);
 const features = (s) => s.attributes?.supported_features || 0;
-export const modeLabels = {off:'Spento',on:'Acceso',auto:'Auto',heat_cool:'Caldo/Freddo',cool:'Freddo',heat:'Caldo',dry:'Deumidifica',fan_only:'Ventola',open:'Apri',close:'Chiudi',stop:'Ferma',position:'Posizione',none:'Nessuna azione',restore:'Stato precedente',preset_only:'Solo preset'};
+// Preset choice that sends no preset: a preset applied after the temperature
+// would replace it (generic_thermostat: "none" restores its saved one).
+const KEEP_PRESET = '_keep';
+export const modeLabels = {off:'Spento',on:'Acceso',auto:'Auto',heat_cool:'Caldo/Freddo',cool:'Freddo',heat:'Caldo',dry:'Deumidifica',fan_only:'Ventola',open:'Apri',close:'Chiudi',stop:'Ferma',position:'Posizione',none:'Nessuna azione',restore:'Stato precedente',preset_only:'Solo preset',[KEEP_PRESET]:'Non cambiare'};
 const modeIcons = {off:'power',on:'power',auto:'autorenew',heat_cool:'sun-snowflake',cool:'snowflake',heat:'fire',dry:'water-percent',fan_only:'fan',open:'arrow-up',close:'arrow-down',stop:'stop',position:'tune-vertical',none:'minus-circle-outline',restore:'history',preset_only:'tag-outline'};
 export const pretty = (value) => (modeLabels[value] ? t(modeLabels[value]) : null) || String(value).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 const round = (value, step) => Math.round(value / step) * step;
@@ -120,7 +123,7 @@ function defaults(caps, optional) {
   const a = caps.attrs, current = caps.states[0]?.state;
   if (caps.domain === 'climate') {
     const mode = caps.modes.includes(current) && current !== 'off' ? current : caps.modes.find((m) => m !== 'off') || caps.modes[0];
-    return {mode, temperature: a.temperature ?? round((caps.min + caps.max) / 2, caps.step), target_temp_low: a.target_temp_low ?? caps.min, target_temp_high: a.target_temp_high ?? caps.max, fan_mode: a.fan_mode, preset_mode: a.preset_mode, swing_mode: a.swing_mode, swing_horizontal_mode: a.swing_horizontal_mode};
+    return {mode, temperature: a.temperature ?? round((caps.min + caps.max) / 2, caps.step), target_temp_low: a.target_temp_low ?? caps.min, target_temp_high: a.target_temp_high ?? caps.max, fan_mode: a.fan_mode, preset_mode: KEEP_PRESET, swing_mode: a.swing_mode, swing_horizontal_mode: a.swing_horizontal_mode};
   }
   if (SELECT_DOMAINS.has(caps.domain)) return {mode: caps.modes.includes(current) ? current : caps.modes[0]};
   if (POSITION_ACTIONS[caps.domain]) return {mode: caps.modes.includes('position') ? 'position' : caps.modes[0], position: a.current_position ?? 50};
@@ -197,7 +200,7 @@ export function actionForm(prefix, label, hass, ids, value, optional, draft = {}
     if (mode !== 'fan_only' && caps.temperature) fields.push(stepperField(name('temperature'), t('Temperatura'), get('temperature'), caps.min, caps.max, caps.step, caps.unit));
     if (mode !== 'fan_only' && caps.range) fields.push(stepperField(name('target_temp_low'), t('Minima'), get('target_temp_low'), caps.min, caps.max, caps.step, caps.unit), stepperField(name('target_temp_high'), t('Massima'), get('target_temp_high'), caps.min, caps.max, caps.step, caps.unit));
     fields.push(choices(name('fan_mode'), t('Ventola'), caps.fan_modes, get('fan_mode')));
-    more.push(choices(name('preset_mode'), 'Preset', caps.preset_modes, get('preset_mode')));
+    if (caps.preset_modes.length) more.push(choices(name('preset_mode'), 'Preset', [KEEP_PRESET, ...caps.preset_modes], get('preset_mode') ?? KEEP_PRESET));
     more.push(choices(name('swing_mode'), 'Swing', caps.swing_modes, get('swing_mode')));
     more.push(choices(name('swing_horizontal_mode'), t('Swing orizzontale'), caps.swing_horizontal_modes, get('swing_horizontal_mode')));
   }
@@ -247,7 +250,7 @@ export function readAction(form, prefix, domain) {
     action = APPLY_STATE; data.state = mode;
     if (mode !== 'off') {
       if (mode !== 'fan_only') { put('temperature', num('temperature')); put('target_temp_low', num('target_temp_low')); put('target_temp_high', num('target_temp_high')); }
-      for (const key of ['fan_mode', 'preset_mode', 'swing_mode', 'swing_horizontal_mode']) put(key, val(key));
+      for (const key of ['fan_mode', 'preset_mode', 'swing_mode', 'swing_horizontal_mode']) if (val(key) !== KEEP_PRESET) put(key, val(key));
     }
   } else if (SELECT_DOMAINS.has(domain)) {
     action = 'select_option'; data.option = mode;
