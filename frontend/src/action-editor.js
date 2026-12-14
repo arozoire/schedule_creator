@@ -130,9 +130,12 @@ function defaults(caps, optional) {
   return {mode: 'on', brightness_pct: 100, percentage: a.percentage ?? 50};
 }
 
-function choices(name, label, values, selected, {primary = false, icons = false} = {}) {
+// A small ⓘ that opens a short explanation next to a field label.
+const infoTip = (text) => `<details class="sc-info"><summary aria-label="${escA(t('Informazioni'))}" title="${escA(t('Informazioni'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 10.5v6M12 7.2v.1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></summary><p>${escA(text)}</p></details>`;
+
+function choices(name, label, values, selected, {primary = false, icons = false, info = ''} = {}) {
   if (!values.length) return '';
-  return `<div class="sc-field"><span class="sc-field-label" id="${name}-label">${escA(label)}</span><div class="sc-choices${primary ? ' sc-mode-buttons' : ''}" role="radiogroup" aria-labelledby="${name}-label">${values.map((v) => `<label class="sc-choice${String(v) === String(selected) ? ' is-selected' : ''}"><input type="radio" name="${name}" value="${escA(v)}" ${String(v) === String(selected) ? 'checked' : ''}>${icons ? `<ha-icon icon="mdi:${modeIcons[v] || 'tune'}" aria-hidden="true"></ha-icon>` : ''}<span>${escA(pretty(v))}</span></label>`).join('')}</div></div>`;
+  return `<div class="sc-field"><span class="sc-field-label" id="${name}-label">${escA(label)}${info ? infoTip(info) : ''}</span><div class="sc-choices${primary ? ' sc-mode-buttons' : ''}" role="radiogroup" aria-labelledby="${name}-label">${values.map((v) => `<label class="sc-choice${String(v) === String(selected) ? ' is-selected' : ''}"><input type="radio" name="${name}" value="${escA(v)}" ${String(v) === String(selected) ? 'checked' : ''}>${icons ? `<ha-icon icon="mdi:${modeIcons[v] || 'tune'}" aria-hidden="true"></ha-icon>` : ''}<span>${escA(pretty(v))}</span></label>`).join('')}</div></div>`;
 }
 
 // What each end of a 0–100 slider means, with an icon: [icon, label] pairs.
@@ -200,7 +203,7 @@ export function actionForm(prefix, label, hass, ids, value, optional, draft = {}
     if (mode !== 'fan_only' && caps.temperature) fields.push(stepperField(name('temperature'), t('Temperatura'), get('temperature'), caps.min, caps.max, caps.step, caps.unit));
     if (mode !== 'fan_only' && caps.range) fields.push(stepperField(name('target_temp_low'), t('Minima'), get('target_temp_low'), caps.min, caps.max, caps.step, caps.unit), stepperField(name('target_temp_high'), t('Massima'), get('target_temp_high'), caps.min, caps.max, caps.step, caps.unit));
     fields.push(choices(name('fan_mode'), t('Ventola'), caps.fan_modes, get('fan_mode')));
-    if (caps.preset_modes.length) more.push(choices(name('preset_mode'), 'Preset', [KEEP_PRESET, ...caps.preset_modes], get('preset_mode') ?? KEEP_PRESET));
+    if (caps.preset_modes.length) more.push(choices(name('preset_mode'), 'Preset', [KEEP_PRESET, ...caps.preset_modes], get('preset_mode') ?? KEEP_PRESET, {info: t('Il preset viene inviato dopo la temperatura. Se il termostato lega una temperatura a ogni preset (Eco, Away…), vale quella del preset. Se il preset cambia altro (potenza, ventilazione), vale la temperatura impostata qui.')}));
     more.push(choices(name('swing_mode'), 'Swing', caps.swing_modes, get('swing_mode')));
     more.push(choices(name('swing_horizontal_mode'), t('Swing orizzontale'), caps.swing_horizontal_modes, get('swing_horizontal_mode')));
   }
