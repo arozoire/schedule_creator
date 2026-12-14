@@ -2,6 +2,15 @@
 
 After each update restart Home Assistant and reload the dashboard.
 
+## Unreleased
+
+- **Climate preset and temperature together**: an ⓘ next to the preset explains
+  which one wins. The preset is sent after the temperature, so on thermostats
+  that tie a temperature to each preset (Eco, Away...) the preset's temperature
+  applies; presets that change something else (power, ventilation) keep the
+  temperature of the slot.
+- README: an animated tour from the first profile to a full week.
+
 ## 0.9.3
 
 - **Climate: the preset is sent only when you choose it.** The editor used to

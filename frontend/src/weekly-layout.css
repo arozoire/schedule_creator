@@ -948,3 +948,9 @@ button.sc-empty:hover { border-color: var(--sc-accent); }
 .sc-range-ends ha-icon {
   --mdc-icon-size: 16px;
 }
+/* ⓘ next to a field label: a short explanation, opened on demand. */
+.sc-field-label .sc-info, .sc-editor .sc-field-label details.sc-info { display: inline; margin: 0 0 0 4px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.sc-info > summary, details[open].sc-info > summary { display: inline-flex; min-height: 0; margin: 0; padding: 0; border: 0; background: none; font-weight: 400; vertical-align: -3px; list-style: none; cursor: pointer; color: var(--info-color, #039be5); }
+.sc-info summary::-webkit-details-marker { display: none; }
+.sc-info summary svg { width: 16px; height: 16px; }
+.sc-info p, .sc-editor .sc-info > p { display: block; margin: 6px 0 2px; padding: 8px 10px; border-left: 3px solid var(--info-color, #039be5); border-radius: 6px; background: color-mix(in srgb, var(--info-color, #039be5) 10%, transparent); font-size: .78rem; font-weight: 400; line-height: 1.4; }

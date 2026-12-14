@@ -22,7 +22,7 @@ can live side by side; schedules can be imported from the old card's backup
 > one). The screenshots below come from the repository preview
 > (`frontend/preview.html`) with demo data, not from a real installation.
 
-![Main card: profiles, what is running now and the week](docs/images/main.png)
+![From a first profile to a full week: profile, group, schedule, the week, the serpentine and ring cards](docs/images/tour.gif)
 
 ## Ask your AI assistant
 
@@ -78,7 +78,10 @@ schedules, sensors and services – see
   shortcuts, several slots per schedule, overnight slots, and start or end at
   sunrise / sunset with an offset.
 - **Desired-state actions** – climate mode, temperature, fan and swing in one
-  step; brightness, cover position and fan speed as percentage sliders; an
+  step; a thermostat preset (Eco, Boost, a power level…) alone with **Preset
+  only**, or together with the temperature: it is sent last, so on thermostats
+  that tie a temperature to each preset the preset's temperature wins (the ⓘ
+  next to it in the editor says so); brightness, cover position and fan speed as percentage sliders; an
   optional action at the end of the slot, or "previous state" to put the
   device back as it was when the slot started. `select` / `input_select`
   entities pick one of their options. Thermostat limits follow the mode being
@@ -413,7 +416,8 @@ npm test
 Python checks run in CI (`ruff`, `mypy`, `pytest` with
 `pytest-homeassistant`). To refresh the screenshots, serve the
 repository root on port 8765, start a Chromium browser with
-`--remote-debugging-port=9333` and run `node frontend/screenshots.mjs`.
+`--remote-debugging-port=9333` and run `node frontend/screenshots.mjs`. The tour
+at the top: `node frontend/tour.mjs 9333 <dir>`, then `python frontend/tour.py <dir>`.
 
 ## License
 

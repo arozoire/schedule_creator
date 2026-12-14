@@ -589,3 +589,17 @@ test('a slot of the whole day can be saved, another empty one cannot',async()=>{
  assert.deepEqual(t.writes[0].time_slots,[{weekdays:[0,1,2,3,4,5,6],start:'00:00',end:'00:00'}]);
  }finally{t.close();}
 });
+test('a thermostat preset next to the temperature has an ⓘ that explains which wins',async()=>{
+ const t=setup();try {await tick();
+ t.hass.states['climate.room'].attributes.preset_modes=['eco','boost'];
+ t.snapshot.config.groups[0].entity_ids=['climate.room'];
+ t.card.render();t.click('newSchedule');t.pick('start_mode','heat');
+ const field=t.root.querySelector('[name="start_preset_mode"]')?.closest('.sc-field');
+ assert.ok(field,'preset field');
+ const info=field.querySelector('.sc-info');
+ assert.ok(info);assert.equal(info.open,false);
+ assert.match(info.querySelector('p').textContent,/vale quella del preset/);
+ t.pick('start_mode','preset_only');
+ assert.equal(t.root.querySelector('[name="start_preset_mode"]').closest('.sc-field').querySelector('.sc-info'),null);
+ }finally{t.close();}
+});

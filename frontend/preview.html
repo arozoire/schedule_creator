@@ -21,6 +21,7 @@ if(LANG!=='it'){const rename=(o)=>{for(const k of ['name','friendly_name']) if(o
 const card=document.querySelector('schedule-creator-card');card.setConfig({title:'Schedule Creator'});card.hass={language:LANG,user:{is_admin:true},config:{time_zone:'Europe/Rome'},states:Object.fromEntries(Object.entries(entities).map(([entity_id,attributes])=>[entity_id,{entity_id,attributes,state:'off'}])),services:{light:{turn_on:{},turn_off:{}},switch:{turn_on:{},turn_off:{}},climate:{set_temperature:{},set_hvac_mode:{}},cover:{open_cover:{},close_cover:{},set_cover_position:{}},select:{select_option:{}}},connection:{subscribeMessage:()=>Promise.resolve(()=>{}),sendMessagePromise:async(msg)=>{if(msg.type==='schedule_creator/get_state')return structuredClone(state);throw {code:'preview',message:'Anteprima: i salvataggi sono disabilitati.'};}}};
 const qh=card._hass;Object.assign(qh.states['sensor.lux_esterna'],{state:'12400'});Object.assign(qh.states['sensor.temp_camera'],{state:'24.5'});Object.assign(qh.states['light.sofa'],{state:'on'});Object.assign(qh.states['cover.bedroom'],{state:'open'});const q1=document.getElementById('qt1');q1.setConfig({entity:'climate.bedroom'});q1.hass=qh;const tl=document.getElementById('tl');tl.setConfig({});tl.hass=qh;const sp=document.getElementById('sp');sp.setConfig({});sp.hass=qh;const rg=document.getElementById('rg');rg.setConfig({});rg.hass=qh;const q2=document.getElementById('qt2');q2.setConfig({});q2.hass=qh;
 // Reproducible screenshots: preview.html#shot=main|rows|editor|action|select|conditions|quicktimer|timeline|week|serpentine|ring
+// and the README tour (tour-empty|tour-profile|tour-group): see tour.mjs.
 const shot=new URLSearchParams(location.hash.slice(1)).get('shot');
 if(shot){
   document.querySelector('.preview-tools').style.display='none';document.body.style.padding='12px';document.documentElement.style.overflow='hidden';
@@ -40,6 +41,13 @@ if(shot){
       if(shot==='action') to([...r.querySelectorAll('.sc-section-label')][1],70);
       if(shot==='conditions'){const row=r.querySelector('[data-section="row-conditions"]');row.open=true;await wait(50);to(row,70);}
     }
+    // README tour: the first steps, with saving simulated by changing the demo data.
+    const startWith=(config)=>{card.adapter.state={...structuredClone(state),quick_timers:[],operational:{},config:{...structuredClone(state.config),...config}};card.render();};
+    const type=(name,value)=>{const n=r.querySelector(`dialog [name="${name}"]`);n.value=value;n.dispatchEvent(new Event('input',{bubbles:true}));};
+    if(shot.startsWith('tour')||['main','editor','action'].includes(shot)) card.layout='columns';
+    if(shot==='tour-empty'){only(card);startWith({profiles:[],groups:[],schedules:[]});}
+    if(shot==='tour-profile'){only(card);startWith({profiles:[],groups:[],schedules:[]});await wait(50);r.querySelector('[data-command="newProfile"]').click();await wait(150);type('name',LANG==='it'?'A casa':'Home');}
+    if(shot==='tour-group'){only(card);startWith({profiles:[{...profiles[0],active:true}],groups:[],schedules:[]});await wait(50);r.querySelector('[data-command="newGroup"]').click();await wait(150);type('name',LANG==='it'?'Camera':'Bedroom');for(const id of ['climate.bedroom','cover.bedroom']){const box=r.querySelector(`dialog [name="entities"][value="${id}"]`);box.checked=true;box.dispatchEvent(new Event('change',{bubbles:true}));}await wait(100);const d=r.querySelector('dialog'),list=r.querySelector('dialog .sc-entities');d.scrollTop=list.getBoundingClientRect().top-d.getBoundingClientRect().top+d.scrollTop-190;}
     if(shot==='quicktimer'){only(q1);q1.shadowRoot.querySelector('[name=timer_mode][value=cool]').click();}
     if(shot==='timeline') only(tl);
     if(shot==='week'){only(tl);tl.shadowRoot.querySelector('button[data-view="week"]').click();}
