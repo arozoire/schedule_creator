@@ -301,7 +301,9 @@ data:
 
 A manual change during a slot is left alone until the schedule's next command;
 `resume` sends the running slot again at once (and ends a Quick Timer on the
-entity).
+entity). Switching a schedule or a profile **off** during a slot ends the slot:
+its end action is sent, if it has one. Switching it **on** again during the slot
+sends the start action at once, without waiting for the next slot.
 
 ## ESPHome displays
 
