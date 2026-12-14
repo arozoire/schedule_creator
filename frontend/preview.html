@@ -29,6 +29,7 @@ if(shot){
   const wait=(ms)=>new Promise((x)=>setTimeout(x,ms));
   setTimeout(async()=>{
     const r=card.shadowRoot;
+    if(shot.startsWith('tour')||['main','editor','action'].includes(shot)) card.layout='columns';
     const camera=()=>{r.querySelector('[data-profile="home"]').click();r.querySelector('[data-group="bedroom"]').click();};
     if(shot==='main'){only(card);camera();}
     if(shot==='rows'){only(card);r.querySelector('[data-profile="home"]').click();r.querySelector('[data-command="setLayout"][data-id="rows"]').click();}
@@ -44,7 +45,6 @@ if(shot){
     // README tour: the first steps, with saving simulated by changing the demo data.
     const startWith=(config)=>{card.adapter.state={...structuredClone(state),quick_timers:[],operational:{},config:{...structuredClone(state.config),...config}};card.render();};
     const type=(name,value)=>{const n=r.querySelector(`dialog [name="${name}"]`);n.value=value;n.dispatchEvent(new Event('input',{bubbles:true}));};
-    if(shot.startsWith('tour')||['main','editor','action'].includes(shot)) card.layout='columns';
     if(shot==='tour-empty'){only(card);startWith({profiles:[],groups:[],schedules:[]});}
     if(shot==='tour-profile'){only(card);startWith({profiles:[],groups:[],schedules:[]});await wait(50);r.querySelector('[data-command="newProfile"]').click();await wait(150);type('name',LANG==='it'?'A casa':'Home');}
     if(shot==='tour-group'){only(card);startWith({profiles:[{...profiles[0],active:true}],groups:[],schedules:[]});await wait(50);r.querySelector('[data-command="newGroup"]').click();await wait(150);type('name',LANG==='it'?'Camera':'Bedroom');for(const id of ['climate.bedroom','cover.bedroom']){const box=r.querySelector(`dialog [name="entities"][value="${id}"]`);box.checked=true;box.dispatchEvent(new Event('change',{bubbles:true}));}await wait(100);const d=r.querySelector('dialog'),list=r.querySelector('dialog .sc-entities');d.scrollTop=list.getBoundingClientRect().top-d.getBoundingClientRect().top+d.scrollTop-190;}
