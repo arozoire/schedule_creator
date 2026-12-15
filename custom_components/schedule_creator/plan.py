@@ -193,6 +193,9 @@ def _manual(
             and state in {"open", "closed"}
             and (state != wanted)
         )
+    if action.domain == "lock" and action.action in {"lock", "unlock"}:
+        wanted = f"{action.action}ed"
+        return state in {"locked", "unlocked"} and state != wanted
     return False
 
 

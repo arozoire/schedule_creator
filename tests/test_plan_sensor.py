@@ -19,6 +19,7 @@ from custom_components.schedule_creator.models import (
     TimeSlot,
 )
 from custom_components.schedule_creator.plan import (
+    _manual,
     action_code,
     compute_plan,
     plan_entity_ids,
@@ -206,6 +207,16 @@ def test_running_slot_reports_current_after_next_and_manual(base) -> None:
     _state, attrs = _plan(config, runtime=(blocked,), state="off", attributes={})
     assert attrs["current_blocked"] == "on"
     assert attrs["manual"] == "off"
+
+
+def test_lock_unlocked_by_hand_is_manual() -> None:
+    """A door unlocked during a "lock" slot shows as changed by hand (#109)."""
+    lock = _action("lock", "lock")
+    assert action_code(lock) == "lock"
+    assert _manual(lock, "locked", {}) is False
+    assert _manual(lock, "unlocked", {}) is True
+    assert _manual(lock, "jammed", {}) is False
+    assert _manual(_action("lock", "unlock"), "locked", {}) is True
 
 
 def test_more_than_twelve_slots_are_truncated(base) -> None:

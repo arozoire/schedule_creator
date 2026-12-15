@@ -2,6 +2,11 @@
 // Keep placeholders such as {time} identical in every language.
 const STRINGS = {
   en: {
+    "Blocca": "Lock",
+    "Sblocca": "Unlock",
+    "Bloccata": "Locked",
+    "Sbloccata": "Unlocked",
+    "Inceppata": "Jammed",
     "Informazioni": "Information",
     "Il preset viene inviato dopo la temperatura. Se il termostato lega una temperatura a ogni preset (Eco, Away…), vale quella del preset. Se il preset cambia altro (potenza, ventilazione), vale la temperatura impostata qui.": "The preset is sent after the temperature. If the thermostat ties a temperature to each preset (Eco, Away…), the preset’s temperature wins. If the preset changes something else (power, ventilation), the temperature set here applies.",
     "Non cambiare": "Keep as it is",
@@ -564,6 +569,11 @@ const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "The switch in the card changes it on this browser.",
   },
   fr: {
+    "Blocca": "Verrouiller",
+    "Sblocca": "Déverrouiller",
+    "Bloccata": "Verrouillée",
+    "Sbloccata": "Déverrouillée",
+    "Inceppata": "Bloquée",
     "Informazioni": "Informations",
     "Il preset viene inviato dopo la temperatura. Se il termostato lega una temperatura a ogni preset (Eco, Away…), vale quella del preset. Se il preset cambia altro (potenza, ventilazione), vale la temperatura impostata qui.": "Le preset est envoyé après la température. Si le thermostat associe une température à chaque preset (Eco, Absent…), c’est celle du preset qui s’applique. Si le preset change autre chose (puissance, ventilation), la température réglée ici s’applique.",
     "Non cambiare": "Ne pas changer",
@@ -1126,6 +1136,11 @@ const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Le sélecteur de la carte la change sur ce navigateur.",
   },
   de: {
+    "Blocca": "Verriegeln",
+    "Sblocca": "Entriegeln",
+    "Bloccata": "Verriegelt",
+    "Sbloccata": "Entriegelt",
+    "Inceppata": "Blockiert",
     "Informazioni": "Information",
     "Il preset viene inviato dopo la temperatura. Se il termostato lega una temperatura a ogni preset (Eco, Away…), vale quella del preset. Se il preset cambia altro (potenza, ventilazione), vale la temperatura impostata qui.": "Das Preset wird nach der Temperatur gesendet. Verknüpft das Thermostat jedes Preset mit einer Temperatur (Eco, Abwesend…), gilt die des Presets. Ändert das Preset etwas anderes (Leistung, Lüftung), gilt die hier eingestellte Temperatur.",
     "Non cambiare": "Nicht ändern",
@@ -1688,6 +1703,11 @@ const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Der Schalter in der Karte ändert sie in diesem Browser.",
   },
   es: {
+    "Blocca": "Bloquear",
+    "Sblocca": "Desbloquear",
+    "Bloccata": "Bloqueada",
+    "Sbloccata": "Desbloqueada",
+    "Inceppata": "Atascada",
     "Informazioni": "Información",
     "Il preset viene inviato dopo la temperatura. Se il termostato lega una temperatura a ogni preset (Eco, Away…), vale quella del preset. Se il preset cambia altro (potenza, ventilazione), vale la temperatura impostata qui.": "El preset se envía después de la temperatura. Si el termostato asocia una temperatura a cada preset (Eco, Ausente…), vale la del preset. Si el preset cambia otra cosa (potencia, ventilación), vale la temperatura configurada aquí.",
     "Non cambiare": "No cambiar",
@@ -2509,6 +2529,7 @@ const commands = {
   cover: {open_cover:'Apri',close_cover:'Chiudi',stop_cover:'Ferma',set_cover_position:'Posizione (%)'},
   valve: {open_valve:'Apri',close_valve:'Chiudi',stop_valve:'Ferma',set_valve_position:'Posizione (%)'},
   select: {select_option:'Opzione'}, input_select: {select_option:'Opzione'},
+  lock: {lock:'Blocca',unlock:'Sblocca'},
 };
 function controllable(hass, id) {
   const domain = id.split('.')[0];
@@ -2541,8 +2562,8 @@ const features = (s) => s.attributes?.supported_features || 0;
 // Preset choice that sends no preset: a preset applied after the temperature
 // would replace it (generic_thermostat: "none" restores its saved one).
 const KEEP_PRESET = '_keep';
-const modeLabels = {off:'Spento',on:'Acceso',auto:'Auto',heat_cool:'Caldo/Freddo',cool:'Freddo',heat:'Caldo',dry:'Deumidifica',fan_only:'Ventola',open:'Apri',close:'Chiudi',stop:'Ferma',position:'Posizione',none:'Nessuna azione',restore:'Stato precedente',preset_only:'Solo preset',[KEEP_PRESET]:'Non cambiare'};
-const modeIcons = {off:'power',on:'power',auto:'autorenew',heat_cool:'sun-snowflake',cool:'snowflake',heat:'fire',dry:'water-percent',fan_only:'fan',open:'arrow-up',close:'arrow-down',stop:'stop',position:'tune-vertical',none:'minus-circle-outline',restore:'history',preset_only:'tag-outline'};
+const modeLabels = {off:'Spento',on:'Acceso',auto:'Auto',heat_cool:'Caldo/Freddo',cool:'Freddo',heat:'Caldo',dry:'Deumidifica',fan_only:'Ventola',open:'Apri',close:'Chiudi',stop:'Ferma',position:'Posizione',none:'Nessuna azione',restore:'Stato precedente',preset_only:'Solo preset',[KEEP_PRESET]:'Non cambiare',lock:'Blocca',unlock:'Sblocca',locked:'Bloccata',unlocked:'Sbloccata',jammed:'Inceppata'};
+const modeIcons = {off:'power',on:'power',auto:'autorenew',heat_cool:'sun-snowflake',cool:'snowflake',heat:'fire',dry:'water-percent',fan_only:'fan',open:'arrow-up',close:'arrow-down',stop:'stop',position:'tune-vertical',none:'minus-circle-outline',restore:'history',preset_only:'tag-outline',lock:'lock',unlock:'lock-open-variant'};
 const pretty = (value) => (modeLabels[value] ? t(modeLabels[value]) : null) || String(value).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 const round = (value, step) => Math.round(value / step) * step;
 const SELECT_DOMAINS = new Set(['select', 'input_select']);
@@ -2584,6 +2605,9 @@ function capabilities(hass, ids) {
     caps.swing_modes = intersect(states, 'swing_modes');
     caps.swing_horizontal_modes = intersect(states, 'swing_horizontal_modes');
     caps.unit = caps.attrs.temperature_unit || hass.config?.unit_system?.temperature || '°C';
+  } else if (domain === 'lock') {
+    // Lock and unlock only: "open" (unlatch) stays available as a Pro action.
+    caps.modes = ['lock', 'unlock'];
   } else if (SELECT_DOMAINS.has(domain)) {
     // A select offers its own options; the slot picks one of them.
     caps.modes = intersect(states, 'options');
@@ -2626,6 +2650,7 @@ function actionToUi(domain, action, caps) {
     }
     return null;
   }
+  if (domain === 'lock') return ['lock', 'unlock'].includes(action.action) && !keys.length ? {mode: action.action} : null;
   if (SELECT_DOMAINS.has(domain)) return action.action === 'select_option' && only('option') && caps.modes.includes(data.option) ? {mode: data.option} : null;
   if (POSITION_ACTIONS[domain]) {
     const mode = Object.keys(POSITION_ACTIONS[domain]).find((key) => POSITION_ACTIONS[domain][key] === action.action);
@@ -2653,6 +2678,7 @@ function defaults(caps, optional) {
     const mode = caps.modes.includes(current) && current !== 'off' ? current : caps.modes.find((m) => m !== 'off') || caps.modes[0];
     return {mode, temperature: a.temperature ?? round((caps.min + caps.max) / 2, caps.step), target_temp_low: a.target_temp_low ?? caps.min, target_temp_high: a.target_temp_high ?? caps.max, fan_mode: a.fan_mode, preset_mode: KEEP_PRESET, swing_mode: a.swing_mode, swing_horizontal_mode: a.swing_horizontal_mode};
   }
+  if (caps.domain === 'lock') return {mode: 'lock'};
   if (SELECT_DOMAINS.has(caps.domain)) return {mode: caps.modes.includes(current) ? current : caps.modes[0]};
   if (POSITION_ACTIONS[caps.domain]) return {mode: caps.modes.includes('position') ? 'position' : caps.modes[0], position: a.current_position ?? 50};
   return {mode: 'on', brightness_pct: 100, percentage: a.percentage ?? 50};
@@ -2719,7 +2745,7 @@ function actionForm(prefix, label, hass, ids, value, optional, draft = {}) {
   const mode = modes.includes(get('mode')) ? get('mode') : modes[0];
   const fields = [], more = [];
   const name = (key) => `${prefix}_${key}`;
-  fields.push(choices(name('mode'), domain === 'climate' ? t('Modalità HVAC') : POSITION_ACTIONS[domain] ? t('Comando') : SELECT_DOMAINS.has(domain) ? t('Opzione') : t('Stato'), modes, mode, {primary: true, icons: true}));
+  fields.push(choices(name('mode'), domain === 'climate' ? t('Modalità HVAC') : POSITION_ACTIONS[domain] || domain === 'lock' ? t('Comando') : SELECT_DOMAINS.has(domain) ? t('Opzione') : t('Stato'), modes, mode, {primary: true, icons: true}));
   if (domain === 'climate' && mode === 'preset_only') {
     fields.push(`<p class="sc-meta">${escA(t('Cambia solo il preset: modalità, temperatura e ventola restano come sono sul dispositivo.'))}</p>`);
     fields.push(choices(name('preset_mode'), 'Preset', caps.preset_modes, caps.preset_modes.includes(get('preset_mode')) ? get('preset_mode') : caps.preset_modes[0]));
@@ -2783,6 +2809,8 @@ function readAction(form, prefix, domain) {
       if (mode !== 'fan_only') { put('temperature', num('temperature')); put('target_temp_low', num('target_temp_low')); put('target_temp_high', num('target_temp_high')); }
       for (const key of ['fan_mode', 'preset_mode', 'swing_mode', 'swing_horizontal_mode']) if (val(key) !== KEEP_PRESET) put(key, val(key));
     }
+  } else if (domain === 'lock') {
+    action = mode === 'unlock' ? 'unlock' : 'lock';
   } else if (SELECT_DOMAINS.has(domain)) {
     action = 'select_option'; data.option = mode;
   } else if (POSITION_ACTIONS[domain]) {
@@ -2816,7 +2844,7 @@ function describeAction(action) {
     return parts.join(' ');
   }
   if (action.domain === 'climate' && action.action === 'set_preset_mode') return `Preset ${pretty(d.preset_mode)}`;
-  const base = {turn_on: t('Accendi'), turn_off: t('Spegni'), open_cover: t('Apri'), close_cover: t('Chiudi'), stop_cover: t('Ferma'), set_cover_position: t('Posizione {value}%', {value: d.position}), open_valve: t('Apri'), close_valve: t('Chiudi'), stop_valve: t('Ferma'), set_valve_position: t('Posizione {value}%', {value: d.position}), set_hvac_mode: pretty(d.hvac_mode), set_temperature: `${d.temperature ?? ''}°`, set_percentage: t('Velocità {value}%', {value: d.percentage}), select_option: d.option == null ? '' : pretty(d.option)}[action.action] || pretty(action.action);
+  const base = {turn_on: t('Accendi'), turn_off: t('Spegni'), open_cover: t('Apri'), close_cover: t('Chiudi'), stop_cover: t('Ferma'), set_cover_position: t('Posizione {value}%', {value: d.position}), open_valve: t('Apri'), close_valve: t('Chiudi'), stop_valve: t('Ferma'), set_valve_position: t('Posizione {value}%', {value: d.position}), set_hvac_mode: pretty(d.hvac_mode), set_temperature: `${d.temperature ?? ''}°`, set_percentage: t('Velocità {value}%', {value: d.percentage}), select_option: d.option == null ? '' : pretty(d.option), lock: t('Blocca'), unlock: t('Sblocca')}[action.action] || pretty(action.action);
   const extra = d.brightness_pct != null ? ` ${d.brightness_pct}%` : d.percentage != null && action.action === 'turn_on' ? ` ${d.percentage}%` : '';
   return base + extra;
 }
@@ -3171,6 +3199,7 @@ function conditionKind(hass, entityId) {
   if (domain === 'input_select' || domain === 'select') return {kind: 'select', options: a.options || [], current: state.state};
   if (domain === 'climate') return {kind: 'select', options: a.hvac_modes || [], current: state.state};
   if (domain === 'cover' || domain === 'valve') return {kind: 'select', options: ['open', 'closed', 'opening', 'closing'], current: state.state};
+  if (domain === 'lock') return {kind: 'select', options: ['locked', 'unlocked', 'jammed'], current: state.state};
   return {kind: 'select', options: [...new Set([state.state].filter((x) => !['unknown', 'unavailable'].includes(x)))], current: state.state, free: true};
 }
 

@@ -115,6 +115,9 @@ configurazione** della WSC (`schema: weekly-schedule-card/backup`, `version: 1`)
 - La WSC e Scheduler non vengono toccati: **spegnere i loro schedule prima di
   attivare il profilo importato**, altrimenti i comandi arrivano due volte.
 
+Le serrature (`lock.*`) hanno i comandi Blocca / Sblocca (lo sgancio `open`
+resta un'azione Pro); nelle condizioni: bloccata, sbloccata, inceppata (#109).
+
 Le valvole (`valve.*`) ora sono gestite nell'editor come le tende
 (apri, chiudi, ferma, posizione).
 

@@ -221,6 +221,27 @@ test('climate preset is sent only when chosen: "none" would undo the temperature
  assert.equal(u.writes[0].start_action.data.preset_mode,'comfort');
  }finally{u.close();}
 });
+test('a lock can be grouped and scheduled to lock and unlock (#109)',async()=>{
+ const t=setup();try {await tick();
+ t.hass.services.lock={lock:{},unlock:{},open:{}};
+ t.hass.states['lock.front']={entity_id:'lock.front',state:'unlocked',attributes:{friendly_name:'Porta'}};
+ t.card.render();t.click('newGroup');
+ assert.ok(t.root.querySelector('[name="entities"][value="lock.front"]'));
+ }finally{t.close();}
+ const u=setup();try {await tick();
+ u.hass.services.lock={lock:{},unlock:{},open:{}};
+ u.hass.states['lock.front']={entity_id:'lock.front',state:'unlocked',attributes:{friendly_name:'Porta'}};
+ u.snapshot.config.groups[0].entity_ids=['lock.front'];
+ u.card.render();u.click('newSchedule');
+ assert.equal(u.root.querySelector('[name="start_mode"]:checked').value,'lock');
+ assert.deepEqual([...u.root.querySelectorAll('[name="start_mode"]')].map((n)=>n.value),['lock','unlock']);
+ u.pick('end_mode','unlock');u.set('name','Notte');
+ u.submit();await tick();
+ assert.equal(u.writes.length,1,u.root.textContent);
+ assert.deepEqual(u.writes[0].start_action,{domain:'lock',action:'lock',data:{}});
+ assert.deepEqual(u.writes[0].end_action,{domain:'lock',action:'unlock',data:{}});
+ }finally{u.close();}
+});
 test('existing climate preset only opens in the visual editor',async()=>{
  const t=setup();try {await tick();
  t.hass.states['climate.room'].attributes.preset_modes=['home','away','sleep'];

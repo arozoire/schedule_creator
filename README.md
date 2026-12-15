@@ -84,7 +84,7 @@ schedules, sensors and services – see
   next to it in the editor says so); brightness, cover position and fan speed as percentage sliders; an
   optional action at the end of the slot, or "previous state" to put the
   device back as it was when the slot started. `select` / `input_select`
-  entities pick one of their options. Thermostat limits follow the mode being
+  entities pick one of their options; locks lock or unlock. Thermostat limits follow the mode being
   scheduled (for example 25–55 °C heating water, 5–22 °C cooling).
 - **The week as columns or rows** – one switch turns the week around: a column
   per day, or a row per day with a bar for each schedule slot.
