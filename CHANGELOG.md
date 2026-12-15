@@ -2,6 +2,11 @@
 
 After each update restart Home Assistant and reload the dashboard.
 
+## Unreleased
+
+- README: how to send an action the buttons do not offer (Pro action), such as
+  unlatching a lock.
+
 ## 0.9.4
 
 - **Locks** (#109): `lock` entities can be added to groups and scheduled with

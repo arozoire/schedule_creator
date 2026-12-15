@@ -62,6 +62,14 @@ the [recipe](docs/ai-assistant.md).
 saving time?** Yes: the integration runs the schedules in Home Assistant, keeps
 a journal of every command with retries, and resolves local times on each day.
 
+**Can it send an action the buttons do not offer, such as unlatching a door?**
+Yes, with a Pro action. In the start or end action of the schedule open
+**Pro · custom action**, tick **Use JSON instead of the controls** and write the
+action, for example `{"domain": "lock", "action": "open", "data": {}}`
+(unlatch, on locks that support it). Any Home Assistant action of the device's
+domain works; the target is the schedule's devices, so no `entity_id` in
+`data`.
+
 **Can automations or voice assistants use it?** Yes: switches for profiles and
 schedules, sensors and services – see
 [Automations, scripts and voice](#automations-scripts-and-voice).
