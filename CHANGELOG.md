@@ -2,7 +2,7 @@
 
 After each update restart Home Assistant and reload the dashboard.
 
-## Unreleased
+## 0.9.4
 
 - **Locks** (#109): `lock` entities can be added to groups and scheduled with
   Lock / Unlock, at the start, at the end ("previous state" too) and in the
