@@ -14,6 +14,7 @@ const commands = {
   cover: {open_cover:'Apri',close_cover:'Chiudi',stop_cover:'Ferma',set_cover_position:'Posizione (%)'},
   valve: {open_valve:'Apri',close_valve:'Chiudi',stop_valve:'Ferma',set_valve_position:'Posizione (%)'},
   select: {select_option:'Opzione'}, input_select: {select_option:'Opzione'},
+  lock: {lock:'Blocca',unlock:'Sblocca'},
 };
 export function controllable(hass, id) {
   const domain = id.split('.')[0];

@@ -2,8 +2,12 @@
 
 After each update restart Home Assistant and reload the dashboard.
 
-## Unreleased
+## 0.9.4
 
+- **Locks** (#109): `lock` entities can be added to groups and scheduled with
+  Lock / Unlock, at the start, at the end ("previous state" too) and in the
+  Quick Timer. Conditions can test locked / unlocked / jammed. Unlatching
+  ("open") stays available as a Pro action.
 - **Climate preset and temperature together**: an ⓘ next to the preset explains
   which one wins. The preset is sent after the temperature, so on thermostats
   that tie a temperature to each preset (Eco, Away...) the preset's temperature

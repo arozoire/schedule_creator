@@ -2,6 +2,11 @@
 // Keep placeholders such as {time} identical in every language.
 export const STRINGS = {
   en: {
+    "Blocca": "Lock",
+    "Sblocca": "Unlock",
+    "Bloccata": "Locked",
+    "Sbloccata": "Unlocked",
+    "Inceppata": "Jammed",
     "Informazioni": "Information",
     "Il preset viene inviato dopo la temperatura. Se il termostato lega una temperatura a ogni preset (Eco, Away…), vale quella del preset. Se il preset cambia altro (potenza, ventilazione), vale la temperatura impostata qui.": "The preset is sent after the temperature. If the thermostat ties a temperature to each preset (Eco, Away…), the preset’s temperature wins. If the preset changes something else (power, ventilation), the temperature set here applies.",
     "Non cambiare": "Keep as it is",
@@ -564,6 +569,11 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "The switch in the card changes it on this browser.",
   },
   fr: {
+    "Blocca": "Verrouiller",
+    "Sblocca": "Déverrouiller",
+    "Bloccata": "Verrouillée",
+    "Sbloccata": "Déverrouillée",
+    "Inceppata": "Bloquée",
     "Informazioni": "Informations",
     "Il preset viene inviato dopo la temperatura. Se il termostato lega una temperatura a ogni preset (Eco, Away…), vale quella del preset. Se il preset cambia altro (potenza, ventilazione), vale la temperatura impostata qui.": "Le preset est envoyé après la température. Si le thermostat associe une température à chaque preset (Eco, Absent…), c’est celle du preset qui s’applique. Si le preset change autre chose (puissance, ventilation), la température réglée ici s’applique.",
     "Non cambiare": "Ne pas changer",
@@ -1126,6 +1136,11 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Le sélecteur de la carte la change sur ce navigateur.",
   },
   de: {
+    "Blocca": "Verriegeln",
+    "Sblocca": "Entriegeln",
+    "Bloccata": "Verriegelt",
+    "Sbloccata": "Entriegelt",
+    "Inceppata": "Blockiert",
     "Informazioni": "Information",
     "Il preset viene inviato dopo la temperatura. Se il termostato lega una temperatura a ogni preset (Eco, Away…), vale quella del preset. Se il preset cambia altro (potenza, ventilazione), vale la temperatura impostata qui.": "Das Preset wird nach der Temperatur gesendet. Verknüpft das Thermostat jedes Preset mit einer Temperatur (Eco, Abwesend…), gilt die des Presets. Ändert das Preset etwas anderes (Leistung, Lüftung), gilt die hier eingestellte Temperatur.",
     "Non cambiare": "Nicht ändern",
@@ -1688,6 +1703,11 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Der Schalter in der Karte ändert sie in diesem Browser.",
   },
   es: {
+    "Blocca": "Bloquear",
+    "Sblocca": "Desbloquear",
+    "Bloccata": "Bloqueada",
+    "Sbloccata": "Desbloqueada",
+    "Inceppata": "Atascada",
     "Informazioni": "Información",
     "Il preset viene inviato dopo la temperatura. Se il termostato lega una temperatura a ogni preset (Eco, Away…), vale quella del preset. Se il preset cambia altro (potenza, ventilazione), vale la temperatura impostata qui.": "El preset se envía después de la temperatura. Si el termostato asocia una temperatura a cada preset (Eco, Ausente…), vale la del preset. Si el preset cambia otra cosa (potencia, ventilación), vale la temperatura configurada aquí.",
     "Non cambiare": "No cambiar",
