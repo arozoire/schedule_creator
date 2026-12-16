@@ -2,11 +2,6 @@
 
 After each update restart Home Assistant and reload the dashboard.
 
-## Unreleased
-
-- README: how to send an action the buttons do not offer (Pro action), such as
-  unlatching a lock.
-
 ## 0.9.4
 
 - **Locks** (#109): `lock` entities can be added to groups and scheduled with
@@ -18,7 +13,20 @@ After each update restart Home Assistant and reload the dashboard.
   that tie a temperature to each preset (Eco, Away...) the preset's temperature
   applies; presets that change something else (power, ventilation) keep the
   temperature of the slot.
-- README: an animated tour from the first profile to a full week.
+- **Editing a saved action no longer adds settings to it.** Changing only the
+  temperature of a slot could also save the fan and swing the thermostat had at
+  that moment, or a brightness for a light that only had "on". Fan and swing now
+  start on "Keep as it is", for new slots too: choose them when the slot must
+  set them. Other values the action does not have are behind "Also set".
+- **Pro actions stay as you wrote them.** An action the controls cannot write
+  back exactly, such as only a temperature without a mode, or any action while
+  the thermostat is unavailable, opens as Pro with its JSON. Before, editing a
+  temperature-only action also switched the thermostat to heating or cooling.
+- **Editing the JSON ticks "Use JSON instead of the controls" by itself**: the
+  text used to be ignored without a word when the box was not ticked.
+- README: an animated tour from the first profile to a full week, and how to
+  send an action the buttons do not offer (Pro action), such as unlatching a
+  lock.
 
 ## 0.9.3
 

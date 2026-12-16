@@ -2,6 +2,8 @@
 // Keep placeholders such as {time} identical in every language.
 export const STRINGS = {
   en: {
+    "Imposta anche: {name}": "Also set: {name}",
+    "Azione già rappresentata dai controlli qui sopra: la spunta serve solo per scriverla a mano e si mette da sola quando modifichi il JSON.": "This action is already shown by the controls above: the box is only for writing it by hand, and it ticks itself when you edit the JSON.",
     "Blocca": "Lock",
     "Sblocca": "Unlock",
     "Bloccata": "Locked",
@@ -569,6 +571,8 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "The switch in the card changes it on this browser.",
   },
   fr: {
+    "Imposta anche: {name}": "Régler aussi : {name}",
+    "Azione già rappresentata dai controlli qui sopra: la spunta serve solo per scriverla a mano e si mette da sola quando modifichi il JSON.": "Cette action est déjà représentée par les commandes ci-dessus : la case sert seulement à l’écrire à la main et se coche toute seule quand vous modifiez le JSON.",
     "Blocca": "Verrouiller",
     "Sblocca": "Déverrouiller",
     "Bloccata": "Verrouillée",
@@ -1136,6 +1140,8 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Le sélecteur de la carte la change sur ce navigateur.",
   },
   de: {
+    "Imposta anche: {name}": "Auch einstellen: {name}",
+    "Azione già rappresentata dai controlli qui sopra: la spunta serve solo per scriverla a mano e si mette da sola quando modifichi il JSON.": "Diese Aktion zeigen bereits die Bedienelemente oben: Das Häkchen dient nur zum Schreiben von Hand und setzt sich selbst, wenn du das JSON änderst.",
     "Blocca": "Verriegeln",
     "Sblocca": "Entriegeln",
     "Bloccata": "Verriegelt",
@@ -1703,6 +1709,8 @@ export const STRINGS = {
     "L’interruttore nella card la cambia su questo browser.": "Der Schalter in der Karte ändert sie in diesem Browser.",
   },
   es: {
+    "Imposta anche: {name}": "Ajustar también: {name}",
+    "Azione già rappresentata dai controlli qui sopra: la spunta serve solo per scriverla a mano e si mette da sola quando modifichi il JSON.": "Esta acción ya la muestran los controles de arriba: la casilla solo sirve para escribirla a mano y se marca sola al modificar el JSON.",
     "Blocca": "Bloquear",
     "Sblocca": "Desbloquear",
     "Bloccata": "Bloqueada",

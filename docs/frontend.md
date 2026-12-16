@@ -332,6 +332,11 @@ Per un'azione che non rientra nei comandi comuni, scegliere **JSON avanzato**:
 `{"domain":"switch","action":"turn_on","data":{}}`. Non inserire ID di
 entità in `data`: il server usa gli ID del gruppo. La modifica di uno schedule
 preserva le proprietà avanzate e le fasce aggiuntive nella bozza. La modalità Pro resta disponibile per azioni e configurazioni personalizzate.
+Dalla 0.9.4 i controlli riscrivono un'azione salvata solo con i valori che aveva:
+ventola, swing e preset partono da «Non cambiare» e i valori assenti sono dietro
+«Imposta anche». Se i controlli non possono riprodurla esattamente (per esempio
+`set_temperature` senza modalità, o un'opzione che il dispositivo non offre) si
+riapre come Pro; modificare il JSON mette la spunta da sola.
 
 `get_state` ora restituisce `quick_timers` (solo attivi: id, entity_id, state,
 expires_at, action) e `operational` (occorrenze attive/sospese: id, schedule_id,
