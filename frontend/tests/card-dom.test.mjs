@@ -624,3 +624,49 @@ test('a thermostat preset next to the temperature has an ⓘ that explains which
  assert.equal(t.root.querySelector('[name="start_preset_mode"]').closest('.sc-field').querySelector('.sc-info'),null);
  }finally{t.close();}
 });
+// Reopen a saved action, do something in the editor, save: what is written.
+async function reopened(entity,action,change,attributes={}) {
+ const t=setup();try {await tick();Object.assign(t.hass.states[entity].attributes,attributes);
+ const config=structuredClone(t.snapshot.config);config.groups[0].entity_ids=[entity];
+ config.schedules=[{id:'x',profile_id:'p',group_id:'g',name:'P',enabled:true,target_entity_ids:[entity],time_slots:[{weekdays:[0],start:'08:00',end:'09:00'}],start_action:{domain:entity.split('.')[0],...action},end_action:null,condition:null,inclusion_dates:[],exclusion_dates:[]}];
+ t.card.adapter.state={...structuredClone(t.snapshot),config};t.card.render();
+ t.root.querySelector('[data-command="editSchedule"][data-id="x"]').click();
+ const pro=t.root.querySelector('[name="start_pro"]').checked;change(t);
+ const proNow=t.root.querySelector('[name="start_pro"]').checked;t.submit();await tick();
+ const saved=t.writes[0]?.start_action;
+ return {pro,proNow,saved:saved&&[saved.action,saved.data]};
+ }finally{t.close();}
+}
+const CLIMATE={fan_mode:'low',temperature:22,swing_modes:['off','on'],swing_mode:'off'};
+const warmer=(t)=>t.set('start_temperature','16','input');
+test('editing a saved climate action adds neither fan nor swing',async()=>{
+ const r=await reopened('climate.room',{action:'apply_state',data:{state:'heat',temperature:15}},warmer,CLIMATE);
+ assert.deepEqual(r,{pro:false,proNow:false,saved:['apply_state',{state:'heat',temperature:16}]});
+ const chosen=await reopened('climate.room',{action:'apply_state',data:{state:'heat',temperature:15,fan_mode:'high'}},warmer,CLIMATE);
+ assert.deepEqual(chosen.saved,['apply_state',{state:'heat',temperature:16,fan_mode:'high'}]);
+});
+test('an action the controls cannot write back stays Pro',async()=>{
+ const json=(data,action='set_temperature')=>(t)=>t.set('start_json',JSON.stringify({domain:'climate',action,data}),'input');
+ const only=await reopened('climate.room',{action:'set_temperature',data:{temperature:15}},json({temperature:16}),CLIMATE);
+ assert.deepEqual(only,{pro:true,proNow:true,saved:['set_temperature',{temperature:16}]});
+ for(const data of [{state:'dry'},{state:'heat',fan_mode:'turbo'},{state:'off',temperature:15}]) assert.equal((await reopened('climate.room',{action:'apply_state',data},()=>{},CLIMATE)).pro,true,JSON.stringify(data));
+ const away=await reopened('climate.room',{action:'apply_state',data:{state:'heat',temperature:15}},()=>{},{hvac_modes:undefined,fan_modes:undefined});
+ assert.equal(away.pro,true,'unavailable device');
+});
+test('writing in the JSON box ticks it, so the change is saved',async()=>{
+ const r=await reopened('climate.room',{action:'apply_state',data:{state:'heat',temperature:15}},(t)=>t.set('start_json','{"domain":"climate","action":"apply_state","data":{"state":"heat","temperature":19}}','input'),CLIMATE);
+ assert.deepEqual(r,{pro:false,proNow:true,saved:['apply_state',{state:'heat',temperature:19}]});
+ const t=setup();try {await tick();t.click('newSchedule');t.set('pro_config','{}','input');assert.equal(t.root.querySelector('[name="pro_config_enabled"]').checked,true);}finally{t.close();}
+});
+test('a value missing from the saved action is added only when asked for',async()=>{
+ const light=await reopened('light.rgb',{action:'turn_on',data:{}},(t)=>{assert.equal(t.root.querySelector('[name="start_brightness_pct"]'),null);t.set('start_color_mode','kelvin');});
+ assert.deepEqual(light.saved,['turn_on',{color_temp_kelvin:3000}]);
+ const dim=await reopened('light.rgb',{action:'turn_on',data:{}},(t)=>{t.set('start_with_brightness_pct',true);t.set('start_brightness_pct','40','input');});
+ assert.deepEqual(dim.saved,['turn_on',{brightness_pct:40}]);
+ const mode=await reopened('climate.room',{action:'apply_state',data:{state:'heat'}},(t)=>t.pick('start_fan_mode','high'),CLIMATE);
+ assert.deepEqual(mode.saved,['apply_state',{state:'heat',fan_mode:'high'}]);
+ const on=await reopened('climate.room',{action:'apply_state',data:{state:'off'}},(t)=>t.pick('start_mode','heat'),CLIMATE);
+ assert.deepEqual(on.saved,['apply_state',{state:'heat',temperature:22}]);
+ const fan=await reopened('fan.room',{action:'set_preset_mode',data:{preset_mode:'eco'}},(t)=>t.pick('start_preset_mode','eco'));
+ assert.deepEqual(fan.saved,['turn_on',{preset_mode:'eco'}]);
+});

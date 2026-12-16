@@ -3,7 +3,7 @@
 import { ScheduleCreatorStateAdapter, hassChanged } from './state-adapter.js';
 import { uiEscape, targetEntities } from './forms.js';
 import { messageFor } from './editor.js';
-import { actionForm, readAction, describeAction, describeState, describeResume, setClimateLimits } from './action-editor.js';
+import { actionForm, readAction, useTypedJson, describeAction, describeState, describeResume, setClimateLimits } from './action-editor.js';
 import { t, setLanguage } from './i18n.js';
 
 const qtEsc = uiEscape;
@@ -59,6 +59,7 @@ export class ScheduleCreatorQuickTimerCard extends HTMLElement {
   }
   input(e) {
     const node = e.target;
+    useTypedJson(node);
     if (node.getAttribute('name') === 'qt_search') {
       const q = node.value.toLowerCase();
       this.shadowRoot.querySelectorAll('[data-entity-label]').forEach((n) => { n.hidden = !n.dataset.entityLabel.includes(q); });

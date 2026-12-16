@@ -4,7 +4,7 @@ import { weekRowsHtml, readView, saveView } from './week-rows.js';
 import { clean, messageFor, parseJson, diagnosticFor } from './editor.js';
 import { controllable, targetEntities, notificationForm, readNotification } from './forms.js';
 import { blankCondition, conditionForm, readCondition, slotsForm, readSlots, magnetSnap, toMinutes, toTime, endMinutes, barTime, DAY_SHORTCUTS, iconPicker, colorPicker, sunMinutes, boundaryLabel } from './schedule-editor.js';
-import { actionForm, readAction, describeAction, describeState, describeResume, pretty, setClimateLimits } from './action-editor.js';
+import { actionForm, readAction, useTypedJson, describeAction, describeState, describeResume, pretty, setClimateLimits } from './action-editor.js';
 import { isWscBackup, convertWscBackup, wscImportPayload } from './wsc-import.js';
 import { t, setLanguage, locale } from './i18n.js';
 
@@ -81,6 +81,7 @@ class ScheduleCreatorCard extends HTMLElement {
         radio.value = e.target.value; radio.checked = true;
         e.target.parentElement.style.setProperty('--swatch', e.target.value);
       }
+      useTypedJson(e.target);
       const slotTime = /^slot_(\d+)_(start|end)$/.exec(e.target.getAttribute('name') || '');
       if (slotTime) {
         const form = e.target.form;

@@ -387,6 +387,8 @@ details[open] > summary {
   font-weight: 700;
   padding: 0 7px;
 }
+.sc-pro-open { display: grid; gap: 12px; padding: 12px 14px; border: 1px solid var(--sc-border); border-radius: 12px; background: var(--card-background-color, #fff); }
+.sc-pro-open > strong { font-size: .82rem; }
 .sc-editor details {
   margin: 0;
   background: var(--card-background-color, #fff);

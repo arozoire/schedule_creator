@@ -68,7 +68,17 @@ Yes, with a Pro action. In the start or end action of the schedule open
 action, for example `{"domain": "lock", "action": "open", "data": {}}`
 (unlatch, on locks that support it). Any Home Assistant action of the device's
 domain works; the target is the schedule's devices, so no `entity_id` in
-`data`.
+`data`. Editing the JSON ticks the box by itself.
+
+When you open the schedule again, the box is ticked only if the buttons cannot
+show that action. For example *heat at 15 °C* comes back as buttons, with the
+box empty: nothing is lost, it is the same action. *Only 15 °C, whatever the
+mode* (`{"domain": "climate", "action": "set_temperature", "data":
+{"temperature": 15}}`) stays JSON.
+
+**Does a thermostat slot also set the fan and the swing?** Only if you choose
+them: "Keep as it is" sends nothing and leaves the device as it is. The same
+goes for the preset.
 
 **Can automations or voice assistants use it?** Yes: switches for profiles and
 schedules, sensors and services – see
