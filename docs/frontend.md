@@ -337,6 +337,9 @@ ventola, swing e preset partono da «Non cambiare» e i valori assenti sono diet
 «Imposta anche». Se i controlli non possono riprodurla esattamente (per esempio
 `set_temperature` senza modalità, o un'opzione che il dispositivo non offre) si
 riapre come Pro; modificare il JSON mette la spunta da sola.
+Guida per utenti e AI: [pro.md](pro.md) (in inglese); `tests/test_pro_docs.py`
+controlla che ogni blocco `json` della pagina sia accettato e che azioni e campi
+esistano in Home Assistant. Immagine: scena `pro` di `preview.html`.
 
 `get_state` ora restituisce `quick_timers` (solo attivi: id, entity_id, state,
 expires_at, action) e `operational` (occorrenze attive/sospese: id, schedule_id,

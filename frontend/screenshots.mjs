@@ -1,11 +1,12 @@
 // Capture README screenshots from preview.html scenarios through the DevTools
 // protocol of a Chromium browser started with --remote-debugging-port.
-// Usage: node screenshots.mjs [port]   (serve the repository root on :8765 first)
+// Usage: node screenshots.mjs [port] [name…]   (serve the repository root on :8765 first)
 import { writeFileSync, mkdirSync } from 'node:fs';
 
 const port = process.argv[2] || 9333;
+const wanted = process.argv.slice(3);
 const shots = [
-  ['main', 760, 1400], ['rows', 760, 900], ['editor', 390, 844], ['action', 390, 844], ['select', 390, 844], ['week', 760, 940],
+  ['main', 760, 1400], ['rows', 760, 900], ['editor', 390, 844], ['action', 390, 844], ['pro', 390, 720], ['select', 390, 844], ['week', 760, 940],
   ['conditions', 760, 1000], ['quicktimer', 420, 860], ['timeline', 760, 480],
   ['serpentine', 760, 880], ['ring', 760, 820],
 ];
@@ -39,4 +40,4 @@ async function capture(name, width, height) {
   console.log(`${name}.png ${width}x${height}`);
 }
 
-for (const [name, width, height] of shots) await capture(name, width, height);
+for (const [name, width, height] of shots) if (!wanted.length || wanted.includes(name)) await capture(name, width, height);

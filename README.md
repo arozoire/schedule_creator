@@ -68,7 +68,8 @@ Yes, with a Pro action. In the start or end action of the schedule open
 action, for example `{"domain": "lock", "action": "open", "data": {}}`
 (unlatch, on locks that support it). Any Home Assistant action of the device's
 domain works; the target is the schedule's devices, so no `entity_id` in
-`data`. Editing the JSON ticks the box by itself.
+`data`. Editing the JSON ticks the box by itself. Examples to copy, limits and a
+prompt for your AI assistant: [Pro guide](docs/pro.md).
 
 When you open the schedule again, the box is ticked only if the buttons cannot
 show that action. For example *heat at 15 °C* comes back as buttons, with the
@@ -415,6 +416,8 @@ needed. No cache clearing or `?v=` parameters are required.
 ## Documentation
 
 - [Set up with an AI assistant](docs/ai-assistant.md) – recipe, prompt and file format
+- [Pro: write it yourself in JSON](docs/pro.md) – examples, limits and a prompt for one action
+- [A day that is not a weekday](docs/extra-day.md) – holidays, Shabbos, vacation
 - [Changelog](CHANGELOG.md)
 - [Card and installation details](docs/frontend.md) (Italian)
 - Translations: `frontend/src/i18n-strings.js` (Italian text is the key)
