@@ -100,7 +100,7 @@ One JSON object: profiles contain groups, groups contain schedules. Copy
 | --- | --- |
 | **Profile** | *`name`*, *`groups`*, `profile_type` (`exclusive`, the default: when active it switches the other exclusive profiles off; or `shared`: runs together with the others), `icon` (`mdi:…`), `color` (`#rrggbb`), `activation` (a condition, same format as below: the profile switches itself on while it is true), `release_to` (name of the profile to switch on when the condition turns false, in this file or already in Home Assistant; **without it, or with `"none"`, no profile comes on**), `show_as_day` (`true`: the card shows this profile as one extra day next to Mon–Sun; give its slots all seven weekdays) |
 | **Group** | *`name`* (a room), `entity_ids` (its devices; the devices of its schedules are added), `schedules`, `icon`, `color` |
-| **Schedule** | *`name`*, *`time_slots`*, *`start_action`*, `target_entity_ids` (default: all the group's devices; all of the same type), `end_action`, `condition`, `enabled` (default `true`), `inclusion_dates` / `exclusion_dates` (`"YYYY-MM-DD"`) |
+| **Schedule** | *`name`*, *`time_slots`*, *`start_action`*, `target_entity_ids` (default: all the group's devices; all of the same type), `end_action`, `condition`, `start_notification` / `end_notification`, `enabled` (default `true`), `inclusion_dates` / `exclusion_dates` (`"YYYY-MM-DD"`) |
 | **Time slot** | *`weekdays`* (0 = Monday … 6 = Sunday, or `"mon"`…`"sun"`, `"workdays"`, `"weekend"`, `"daily"`), *`start`*, *`end`* (`"HH:MM"`, two digits each; an end earlier than the start ends the next day; `"00:00"` to `"00:00"` is the whole day), or `start_sun` / `end_sun` (`sunrise` / `sunset`) with `start_offset_minutes` / `end_offset_minutes` (±360) instead of the time |
 | **Action** | *`action`*, `data` (default `{}`); `domain` is taken from the devices — see below |
 | **Condition** | *`operator`*, `entity_id`, `value` / `lower` / `upper`, `children`, optional `hysteresis`, `minimum_duration_seconds`, `release_delay_seconds` |
@@ -121,7 +121,23 @@ delete what is already there.
 | Cover / valve | `set_cover_position` / `set_valve_position`, `open_cover`, `close_cover`… | `{"position": 30}` |
 | Select / input_select | `select_option` | `{"option": "priority"}` |
 | Lock | `lock` / `unlock` | `{}` |
+| Thermostat, one thing only | `set_temperature`, `set_preset_mode`, `set_fan_mode` | `{"temperature": 19}`, `{"preset_mode": "eco"}`, `{"fan_mode": "quiet"}`: the rest stays as it is on the device |
 | Put back the state from before the slot (end action only) | `restore_previous` | `{}` |
+
+These are the common ones: **any Home Assistant action of the device's own domain
+works**, such as `light.turn_on` with a `transition` or `cover` tilt. Rules:
+
+- `apply_state` always needs `state`; add `fan_mode`, `preset_mode` or
+  `swing_mode` only when the user asks for them. What is left out is not sent.
+- No targets (`entity_id`, `device_id`, `area_id`…) and no templates in `data`.
+- Only actions that can be sent twice with the same result: no `toggle`, no
+  steps (`brightness_step_pct`), no `select_next`. A command that fails is sent
+  again.
+- `start_notification` / `end_notification` of a schedule:
+  `{"action": "notify.mobile_app_phone", "title": "", "message": "Heating on"}`.
+
+More examples, and how to write **one action** to paste in the card instead of a
+whole file: [Pro guide](pro.md).
 
 **Conditions** (`operator`): `state_equals`, `state_not_equals` (`value`),
 `numeric_greater`, `numeric_greater_or_equal`, `numeric_less`,

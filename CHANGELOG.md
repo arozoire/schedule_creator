@@ -2,6 +2,12 @@
 
 After each update restart Home Assistant and reload the dashboard.
 
+## Unreleased
+
+- **Pro guide** ([docs/pro.md](docs/pro.md)): how to write an action, a condition,
+  a slot or a notification in JSON, with examples to copy, limits, errors and a
+  prompt for AI assistants. Documentation only.
+
 ## 0.9.4
 
 - **Locks** (#109): `lock` entities can be added to groups and scheduled with
