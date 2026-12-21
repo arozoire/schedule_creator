@@ -25,7 +25,10 @@ jobs:
       - name: Install the newest Home Assistant
         run: |
           python -m pip install --disable-pip-version-check mypy ruff
-          python -m pip install --disable-pip-version-check --pre pytest-homeassistant
+          # [bluetooth] pins the Bluetooth libraries to Home Assistant's own
+          # versions: unpinned, a newer habluetooth (10.0, December 2026) made
+          # the test package's fixtures fail on every test.
+          python -m pip install --disable-pip-version-check --pre "pytest-homeassistant[bluetooth]"
       - name: Home Assistant version
         id: version
         run: echo "ha=$(python -c 'from homeassistant.const import __version__; print(__version__)')" >> "$GITHUB_OUTPUT"
