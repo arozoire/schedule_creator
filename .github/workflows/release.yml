@@ -1,10 +1,14 @@
 name: Release
 
-# Attaches schedule_creator.zip to every published release: HACS installs that
-# file (hacs.json zip_release), so GitHub counts the downloads. Run it by hand
-# with a tag to attach the zip to an existing release. The tag push is a second
-# trigger in case the release event does not start the workflow (it did not for
-# 0.7.0); running twice is harmless (same zip, notes only filled when empty).
+# To release: push a tag equal to the manifest.json version (e.g. 0.9.6). The
+# release is prepared as a draft, gets schedule_creator.zip, and only then is
+# published. The Marketplace and HACS install that zip (hacs.json zip_release)
+# and offer a version as soon as it is public: 0.9.5 was public 46 seconds
+# before its zip, and updating in between failed.
+#
+# Do not publish releases by hand: the zip would again arrive after the release.
+# If it happens, this workflow still attaches it. Run it by hand with a tag to
+# attach the zip again to an existing release.
 
 on:
   release:
@@ -31,67 +35,80 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      # A tag pushed on its own (no release yet) has nothing to attach to: the
-      # release event runs the workflow again when the release is published.
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ env.TAG }}
+
+      # state: none, draft or published.
       - name: Find the release
         id: release
         run: |
-          for attempt in 1 2 3 4 5 6; do
-            if gh release view "$TAG" --json isDraft --jq '.isDraft' | grep -qx false; then
-              echo "found=true" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            sleep 10
-          done
-          echo "::notice::No published release for $TAG yet: nothing to attach."
+          if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>error.txt); then
+            if [ "$draft" = true ]; then state=draft; else state=published; fi
+          elif grep -q 'release not found' error.txt; then
+            state=none
+          else
+            cat error.txt
+            exit 1
+          fi
+          echo "state=$state" | tee -a "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v5
-        if: steps.release.outputs.found == 'true'
-        with:
-          ref: ${{ env.TAG }}
-
-      # A release without the zip cannot be installed by HACS, so a mismatch
-      # does not stop the upload: it is reported and fails the job at the end.
+      # Before publishing, a mismatch stops here. A release already public
+      # cannot be installed without the zip, so there it is attached anyway and
+      # the job fails at the end.
       - name: Check the version
-        if: steps.release.outputs.found == 'true'
         id: check
+        env:
+          STATE: ${{ steps.release.outputs.state }}
         run: |
-          version=$(python -c "import json; print(json.load(open('custom_components/schedule_creator/manifest.json'))['version'])")
+          version=$(python3 -c "import json; print(json.load(open('custom_components/schedule_creator/manifest.json'))['version'])")
           if [ "$version" != "$TAG" ]; then
             echo "::error::manifest.json says $version, the release is $TAG"
             echo "problem=true" >> "$GITHUB_OUTPUT"
+            [ "$STATE" = published ] || exit 1
           fi
-          grep -qx "## $TAG" CHANGELOG.md || {
+          if grep -qx "## $TAG" CHANGELOG.md; then
+            awk -v tag="## $TAG" '$0 == tag {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+            printf '\n**After the update restart Home Assistant and reload the dashboard.**\n' >> notes.md
+          elif [ "$STATE" = published ]; then
             echo "::warning::CHANGELOG.md has no '## $TAG' section: release notes not filled"
-            echo "notes=false" >> "$GITHUB_OUTPUT"
-          }
+          else
+            echo "::error::CHANGELOG.md has no '## $TAG' section"
+            exit 1
+          fi
 
       - name: Build schedule_creator.zip
-        if: steps.release.outputs.found == 'true'
         run: |
           cd custom_components/schedule_creator
           zip -r -q "$GITHUB_WORKSPACE/schedule_creator.zip" . -x '*__pycache__*' '*.pyc'
           cd "$GITHUB_WORKSPACE"
-          unzip -l schedule_creator.zip | grep -q ' manifest.json$'
-          unzip -l schedule_creator.zip | grep -q ' frontend/schedule-creator-card.js$'
-          unzip -l schedule_creator.zip | tail -1
-          # What HACS will extract: the manifest must still read as JSON.
+          unzip -l schedule_creator.zip > contents.txt
+          grep -q ' manifest.json$' contents.txt
+          grep -q ' frontend/schedule-creator-card.js$' contents.txt
+          tail -1 contents.txt
+          # What Home Assistant will extract: the manifest must still read as JSON.
           mkdir unpacked && unzip -q schedule_creator.zip -d unpacked
           python3 -m json.tool unpacked/manifest.json >/dev/null
 
+      - name: Create the draft
+        if: steps.release.outputs.state == 'none'
+        run: gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes-file notes.md
+
       - name: Attach the zip
-        if: steps.release.outputs.found == 'true'
         run: gh release upload "$TAG" schedule_creator.zip --clobber
 
       - name: Release notes from the CHANGELOG when empty
-        if: steps.release.outputs.found == 'true' && steps.check.outputs.notes != 'false'
         run: |
           body=$(gh release view "$TAG" --json body --jq .body)
-          if [ -z "$body" ]; then
-            awk -v tag="## $TAG" '$0 == tag {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
-            printf '\n**After the update restart Home Assistant and reload the dashboard.**\n' >> notes.md
+          if [ -z "$body" ] && [ -f notes.md ]; then
             gh release edit "$TAG" --notes-file notes.md
           fi
+
+      - name: Publish
+        if: steps.release.outputs.state != 'published'
+        run: |
+          gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx schedule_creator.zip
+          gh release edit "$TAG" --draft=false
 
       - name: Fail on a version mismatch
         if: steps.check.outputs.problem == 'true'
