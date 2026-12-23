@@ -209,6 +209,16 @@ def test_running_slot_reports_current_after_next_and_manual(base) -> None:
     assert attrs["manual"] == "off"
 
 
+def test_number_value_code_and_manual() -> None:
+    """A number set by a slot shows its value; another value is manual (#117)."""
+    level = _action("number", "set_value", value=21.5)
+    assert action_code(level) == "set_value:21.5"
+    assert _manual(level, "21.5", {}) is False
+    assert _manual(level, "22.0", {}) is True
+    assert _manual(level, "unavailable", {}) is False
+    assert _manual(_action("input_number", "set_value", value=3), "3.0", {}) is False
+
+
 def test_lock_unlocked_by_hand_is_manual() -> None:
     """A door unlocked during a "lock" slot shows as changed by hand (#109)."""
     lock = _action("lock", "lock")

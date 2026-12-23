@@ -15,11 +15,13 @@ const features = (s) => s.attributes?.supported_features || 0;
 // its saved one); fan and swing are only sent when chosen.
 const KEEP_PRESET = '_keep';
 const CLIMATE_CHOICES = ['fan_mode', 'preset_mode', 'swing_mode', 'swing_horizontal_mode'];
-export const modeLabels = {off:'Spento',on:'Acceso',auto:'Auto',heat_cool:'Caldo/Freddo',cool:'Freddo',heat:'Caldo',dry:'Deumidifica',fan_only:'Ventola',open:'Apri',close:'Chiudi',stop:'Ferma',position:'Posizione',none:'Nessuna azione',restore:'Stato precedente',preset_only:'Solo preset',[KEEP_PRESET]:'Non cambiare',lock:'Blocca',unlock:'Sblocca',locked:'Bloccata',unlocked:'Sbloccata',jammed:'Inceppata'};
-const modeIcons = {off:'power',on:'power',auto:'autorenew',heat_cool:'sun-snowflake',cool:'snowflake',heat:'fire',dry:'water-percent',fan_only:'fan',open:'arrow-up',close:'arrow-down',stop:'stop',position:'tune-vertical',none:'minus-circle-outline',restore:'history',preset_only:'tag-outline',lock:'lock',unlock:'lock-open-variant'};
+export const modeLabels = {off:'Spento',on:'Acceso',auto:'Auto',heat_cool:'Caldo/Freddo',cool:'Freddo',heat:'Caldo',dry:'Deumidifica',fan_only:'Ventola',open:'Apri',close:'Chiudi',stop:'Ferma',position:'Posizione',none:'Nessuna azione',restore:'Stato precedente',preset_only:'Solo preset',[KEEP_PRESET]:'Non cambiare',set:'Imposta',lock:'Blocca',unlock:'Sblocca',locked:'Bloccata',unlocked:'Sbloccata',jammed:'Inceppata'};
+const modeIcons = {off:'power',on:'power',auto:'autorenew',heat_cool:'sun-snowflake',cool:'snowflake',heat:'fire',dry:'water-percent',fan_only:'fan',open:'arrow-up',close:'arrow-down',stop:'stop',position:'tune-vertical',none:'minus-circle-outline',restore:'history',preset_only:'tag-outline',set:'numeric',lock:'lock',unlock:'lock-open-variant'};
 export const pretty = (value) => (modeLabels[value] ? t(modeLabels[value]) : null) || String(value).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 const round = (value, step) => Math.round(value / step) * step;
 export const SELECT_DOMAINS = new Set(['select', 'input_select']);
+// number / input_number: one value between the entity's own min and max.
+export const NUMBER_DOMAINS = new Set(['number', 'input_number']);
 // Covers and valves share open/close/stop/position commands and feature bits.
 export const POSITION_ACTIONS = {
   cover: {open: 'open_cover', close: 'close_cover', stop: 'stop_cover', position: 'set_cover_position'},
@@ -58,6 +60,11 @@ function capabilities(hass, ids) {
     caps.swing_modes = intersect(states, 'swing_modes');
     caps.swing_horizontal_modes = intersect(states, 'swing_horizontal_modes');
     caps.unit = caps.attrs.temperature_unit || hass.config?.unit_system?.temperature || '°C';
+  } else if (NUMBER_DOMAINS.has(domain)) {
+    caps.modes = ['set'];
+    caps.min = numberLimit('min', 0, Math.max); caps.max = numberLimit('max', 100, Math.min);
+    caps.step = Number(caps.attrs.step) || 1;
+    caps.unit = caps.attrs.unit_of_measurement || '';
   } else if (domain === 'lock') {
     // Lock and unlock only: "open" (unlatch) stays available as a Pro action.
     caps.modes = ['lock', 'unlock'];
@@ -104,6 +111,7 @@ export function actionToUi(domain, action, caps) {
     }
     return null;
   }
+  if (NUMBER_DOMAINS.has(domain)) return action.action === 'set_value' && only('value') && Number.isFinite(Number(data.value)) ? {mode: 'set', value: Number(data.value)} : null;
   if (domain === 'lock') return ['lock', 'unlock'].includes(action.action) && !keys.length ? {mode: action.action} : null;
   if (SELECT_DOMAINS.has(domain)) return action.action === 'select_option' && only('option') && caps.modes.includes(data.option) ? {mode: data.option} : null;
   if (POSITION_ACTIONS[domain]) {
@@ -154,6 +162,10 @@ function defaults(caps, optional) {
   if (caps.domain === 'climate') {
     const mode = caps.modes.includes(current) && current !== 'off' ? current : caps.modes.find((m) => m !== 'off') || caps.modes[0];
     return {mode, temperature: a.temperature ?? round((caps.min + caps.max) / 2, caps.step), target_temp_low: a.target_temp_low ?? caps.min, target_temp_high: a.target_temp_high ?? caps.max, ...Object.fromEntries(CLIMATE_CHOICES.map((key) => [key, KEEP_PRESET]))};
+  }
+  if (NUMBER_DOMAINS.has(caps.domain)) {
+    const value = Number(current);
+    return {mode: 'set', value: Number.isFinite(value) ? Math.min(caps.max, Math.max(caps.min, value)) : caps.min};
   }
   if (caps.domain === 'lock') return {mode: 'lock'};
   if (SELECT_DOMAINS.has(caps.domain)) return {mode: caps.modes.includes(current) ? current : caps.modes[0]};
@@ -229,7 +241,7 @@ export function actionForm(prefix, label, hass, ids, value, optional, draft = {}
     const on = draft[name(`with_${keys[0]}`)] === 'on';
     return `${check(name(`with_${keys[0]}`), t('Imposta anche: {name}', {name: title}), on)}${on ? html : ''}`;
   };
-  fields.push(choices(name('mode'), domain === 'climate' ? t('Modalità HVAC') : POSITION_ACTIONS[domain] || domain === 'lock' ? t('Comando') : SELECT_DOMAINS.has(domain) ? t('Opzione') : t('Stato'), modes, mode, {primary: true, icons: true}));
+  fields.push(choices(name('mode'), domain === 'climate' ? t('Modalità HVAC') : POSITION_ACTIONS[domain] || domain === 'lock' || NUMBER_DOMAINS.has(domain) ? t('Comando') : SELECT_DOMAINS.has(domain) ? t('Opzione') : t('Stato'), modes, mode, {primary: true, icons: true}));
   if (domain === 'climate' && mode === 'preset_only') {
     fields.push(`<p class="sc-meta">${escA(t('Cambia solo il preset: modalità, temperatura e ventola restano come sono sul dispositivo.'))}</p>`);
     fields.push(choices(name('preset_mode'), 'Preset', caps.preset_modes, caps.preset_modes.includes(get('preset_mode')) ? get('preset_mode') : caps.preset_modes[0]));
@@ -258,6 +270,7 @@ export function actionForm(prefix, label, hass, ids, value, optional, draft = {}
     if (caps.speed) fields.push(unlessOmitted(['percentage'], t('Velocità'), rangeField(name('percentage'), t('Velocità'), get('percentage') ?? 50, 0, 100, 1, '%', RANGE_ENDS.fan)));
     fields.push(choices(name('preset_mode'), 'Preset', caps.preset_modes, get('preset_mode')));
   }
+  if (NUMBER_DOMAINS.has(domain) && mode === 'set') fields.push(rangeField(name('value'), t('Valore'), get('value'), caps.min, caps.max, caps.step, caps.unit));
   if (POSITION_ACTIONS[domain] && mode === 'position') fields.push(rangeField(name('position'), t('Posizione'), get('position') ?? 50, 0, 100, 1, '%', RANGE_ENDS[domain]));
   const extra = more.filter(Boolean);
   const current = caps.states.length === 1 ? `<p class="sc-current">${t('Stato attuale')} <strong>${escA(describeState(caps.states[0], domain))}</strong></p>` : '';
@@ -294,6 +307,9 @@ export function readAction(form, prefix, domain) {
       if (mode !== 'fan_only') { put('temperature', num('temperature')); put('target_temp_low', num('target_temp_low')); put('target_temp_high', num('target_temp_high')); }
       for (const key of ['fan_mode', 'preset_mode', 'swing_mode', 'swing_horizontal_mode']) if (val(key) !== KEEP_PRESET) put(key, val(key));
     }
+  } else if (NUMBER_DOMAINS.has(domain)) {
+    action = 'set_value'; put('value', num('value'));
+    if (data.value === undefined) throw new Error(t('Inserisci un valore numerico valido.'));
   } else if (domain === 'lock') {
     action = mode === 'unlock' ? 'unlock' : 'lock';
   } else if (SELECT_DOMAINS.has(domain)) {
@@ -329,7 +345,7 @@ export function describeAction(action) {
     return parts.join(' ');
   }
   if (action.domain === 'climate' && action.action === 'set_preset_mode') return `Preset ${pretty(d.preset_mode)}`;
-  const base = {turn_on: t('Accendi'), turn_off: t('Spegni'), open_cover: t('Apri'), close_cover: t('Chiudi'), stop_cover: t('Ferma'), set_cover_position: t('Posizione {value}%', {value: d.position}), open_valve: t('Apri'), close_valve: t('Chiudi'), stop_valve: t('Ferma'), set_valve_position: t('Posizione {value}%', {value: d.position}), set_hvac_mode: pretty(d.hvac_mode), set_temperature: `${d.temperature ?? ''}°`, set_percentage: t('Velocità {value}%', {value: d.percentage}), select_option: d.option == null ? '' : pretty(d.option), lock: t('Blocca'), unlock: t('Sblocca')}[action.action] || pretty(action.action);
+  const base = {turn_on: t('Accendi'), turn_off: t('Spegni'), open_cover: t('Apri'), close_cover: t('Chiudi'), stop_cover: t('Ferma'), set_cover_position: t('Posizione {value}%', {value: d.position}), open_valve: t('Apri'), close_valve: t('Chiudi'), stop_valve: t('Ferma'), set_valve_position: t('Posizione {value}%', {value: d.position}), set_hvac_mode: pretty(d.hvac_mode), set_temperature: `${d.temperature ?? ''}°`, set_percentage: t('Velocità {value}%', {value: d.percentage}), select_option: d.option == null ? '' : pretty(d.option), lock: t('Blocca'), unlock: t('Sblocca'), set_value: t('Valore {value}', {value: d.value})}[action.action] || pretty(action.action);
   const extra = d.brightness_pct != null ? ` ${d.brightness_pct}%` : d.percentage != null && action.action === 'turn_on' ? ` ${d.percentage}%` : '';
   return base + extra;
 }

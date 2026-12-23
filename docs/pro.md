@@ -340,7 +340,7 @@ What it must do: <for example only lower the fan, leave the rest>
 ### Rules for the assistant
 
 1. **Buttons first.** Mode, temperature, fan, swing, preset, brightness, colour,
-   position, speed, option, lock and unlock all have controls. Suggest Pro only
+   position, speed, option, lock and unlock, a number value all have controls. Suggest Pro only
    for what they cannot do.
 2. **Whole schedules are another job.** To create schedules from scratch or from
    automations, write an [import file](ai-assistant.md), not Pro boxes. The same

@@ -90,6 +90,9 @@ def _number(value: Any) -> str:
     return f"{round(float(value), 1):.1f}".rstrip("0").rstrip(".")
 
 
+_NUMBER_DOMAINS = frozenset({"number", "input_number"})
+
+
 def _word(value: object) -> str:
     return re.sub(r"[^A-Za-z0-9_.]", "_", str(value))
 
@@ -124,6 +127,8 @@ def action_code(action: TargetAction | None) -> str:
             number = _number(round(float(brightness) * 100 / 255))
     elif action.domain == "fan":
         number = _number(data.get("percentage"))
+    elif action.domain in _NUMBER_DOMAINS:
+        number = _number(data.get("value"))
     else:
         number = ""
     return f"{state}:{number}" if number else state
@@ -192,6 +197,17 @@ def _manual(
             wanted in {"open", "closed"}
             and state in {"open", "closed"}
             and (state != wanted)
+        )
+    if action.domain in _NUMBER_DOMAINS and action.action == "set_value":
+        target = data.get("value")
+        try:
+            current = float(state)
+        except ValueError:
+            return False
+        return (
+            isinstance(target, int | float)
+            and not isinstance(target, bool)
+            and abs(float(target) - current) > 1e-6
         )
     if action.domain == "lock" and action.action in {"lock", "unlock"}:
         wanted = f"{action.action}ed"

@@ -74,6 +74,11 @@ test('climate preset only becomes set_preset_mode without mode or temperature', 
 test('climate preset left on "keep" is not sent', () => {
   assert.deepEqual(readAction({elements:{start_mode:{value:'heat'},start_temperature:{value:'15'},start_preset_mode:{value:'_keep'}}},'start','climate'), {domain:'climate',action:'apply_state',data:{state:'heat',temperature:15}});
 });
+test('number actions set one value', () => {
+  assert.deepEqual(readAction({elements:{start_mode:{value:'set'},start_value:{value:'21.5'}}},'start','input_number'), {domain:'input_number',action:'set_value',data:{value:21.5}});
+  assert.throws(() => readAction({elements:{start_mode:{value:'set'},start_value:{value:''}}},'start','number'), /valore/);
+  assert.equal(describeAction({domain:'number',action:'set_value',data:{value:21.5}}), 'Valore 21.5');
+});
 test('lock actions use lock and unlock', () => {
   assert.deepEqual(readAction({elements:{start_mode:{value:'lock'}}},'start','lock'), {domain:'lock',action:'lock',data:{}});
   assert.deepEqual(readAction({elements:{end_mode:{value:'unlock'}}},'end','lock'), {domain:'lock',action:'unlock',data:{}});

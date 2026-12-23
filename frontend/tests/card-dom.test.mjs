@@ -34,7 +34,7 @@ test('group lists controllable entities and search really hides nonmatches',asyn
  assert.equal(t.root.querySelector('[name="entities"][value="sensor.temperature"]'),null);
  assert.equal(t.root.querySelector('[name="entities"][value="automation.test"]'),null);
  assert.equal(t.root.querySelector('[name="entities"][value="update.test"]'),null);
- assert.equal(t.root.querySelector('.sc-version').textContent,'v0.9.4');
+ assert.equal(t.root.querySelector('.sc-version').textContent,'v0.9.5');
  t.set('entity_search','lampada','input');
  const hidden=t.root.querySelector('[value="switch.outside"]').parentElement;
  assert.equal(hidden.hidden,true);
@@ -103,7 +103,7 @@ test('local action failure exposes phase and stack, keeps draft and permits retr
  const details=t.root.querySelector('.sc-error-details textarea').value;
  assert.match(details,/Fase: lettura azione iniziale/);
  assert.match(details,/Traccia:\nError: Method not implemented/);
- assert.match(details,/Schedule Creator: 0.9.4/);
+ assert.match(details,/Schedule Creator: 0.9.5/);
  assert.match(t.root.querySelector('.sc-error').textContent,/La bozza è conservata/);
  t.root.querySelector('form').dispatchEvent(new t.dom.window.Event('submit',{bubbles:true,cancelable:true}));await tick();
  assert.equal(t.writes.length,1);
@@ -242,6 +242,27 @@ test('a lock can be grouped and scheduled to lock and unlock (#109)',async()=>{
  assert.deepEqual(u.writes[0].end_action,{domain:'lock',action:'unlock',data:{}});
  }finally{u.close();}
 });
+test('a number entity is scheduled with a value between its limits (#117)',async()=>{
+ const t=setup();try {await tick();
+ t.hass.services.number={set_value:{}};
+ t.hass.states['number.level']={entity_id:'number.level',state:'40',attributes:{friendly_name:'Livello',min:10,max:80,step:5,unit_of_measurement:'%'}};
+ t.card.render();t.click('newGroup');
+ assert.ok(t.root.querySelector('[name="entities"][value="number.level"]'));
+ }finally{t.close();}
+ const u=setup();try {await tick();
+ u.hass.services.number={set_value:{}};
+ u.hass.states['number.level']={entity_id:'number.level',state:'40',attributes:{friendly_name:'Livello',min:10,max:80,step:5,unit_of_measurement:'%'}};
+ u.snapshot.config.groups[0].entity_ids=['number.level'];
+ u.card.render();u.click('newSchedule');
+ const range=u.root.querySelector('[name="start_value"]');
+ assert.equal(range.min,'10');assert.equal(range.max,'80');assert.equal(range.step,'5');assert.equal(range.value,'40');
+ u.set('start_value','65','input');u.pick('end_mode','restore');u.set('name','Livello');
+ u.submit();await tick();
+ assert.equal(u.writes.length,1,u.root.textContent);
+ assert.deepEqual(u.writes[0].start_action,{domain:'number',action:'set_value',data:{value:65}});
+ assert.deepEqual(u.writes[0].end_action,{domain:'number',action:'restore_previous',data:{}});
+ }finally{u.close();}
+});
 test('existing climate preset only opens in the visual editor',async()=>{
  const t=setup();try {await tick();
  t.hass.states['climate.room'].attributes.preset_modes=['home','away','sleep'];
@@ -338,7 +359,7 @@ test('name and notification texts are suggested until the user edits them',async
 test('version mismatch explains reload or restart',async()=>{
  const t=setup();try {await tick();
  assert.match(t.root.querySelector('.sc-warning').textContent,/Riavvia Home Assistant/);
- t.card.adapter.state={...structuredClone(t.snapshot),integration_version:'0.9.4'};t.card.render();
+ t.card.adapter.state={...structuredClone(t.snapshot),integration_version:'0.9.5'};t.card.render();
  assert.equal(t.root.querySelector('.sc-warning'),null);
  t.card.adapter.state.integration_version='9.9.0';t.card.render();
  assert.match(t.root.querySelector('.sc-warning').textContent,/Ricarica la pagina/);

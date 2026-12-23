@@ -2,8 +2,12 @@
 
 After each update restart Home Assistant and reload the dashboard.
 
-## Unreleased
+## 0.9.5
 
+- **Number entities** (#117): `number` and `input_number` entities can be added
+  to groups and set to a value at the start or the end of a slot ("previous
+  state" too) and in the Quick Timer, with a slider between the entity's own
+  minimum and maximum and in its step.
 - **Pro guide** ([docs/pro.md](docs/pro.md)): how to write an action, a condition,
   a slot or a notification in JSON, with examples to copy, limits, errors and a
   prompt for AI assistants. Documentation only.
